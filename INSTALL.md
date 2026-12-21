@@ -13,10 +13,8 @@
    The play and skip buttons work even without this.
 3. **Tiles:** it guesses which apps are Android Auto, Radio and Phone. Long-press a tile to change it.
 4. **Home app:** All apps > List my apps > Home app, pick Car Launcher, then Set as default.
-5. **Open at start-up:** the unit opens its own launcher when the car starts. To return to Car
-   Launcher by itself: All apps > List my apps > Open at start-up, then turn on
-   "Car Launcher: open at start-up". Android warns that such a service can observe your actions.
-   This one only sees which app is in front, and acts for 45 seconds after the car starts.
+5. **Old "open at start-up" switch:** versions before 0.4.8 added "Car Launcher: open at start-up"
+   under Accessibility. It is gone after this update; nothing needs doing.
 
 Do not uninstall or disable the stock launcher: the car apps depend on it. It may flash up at
 boot; press Home if it stays. You can also open it from All apps > List my apps, marked `[Home app]`.
@@ -35,10 +33,8 @@ stock apps, the Android version and the screen density.
 - Do song info and the buttons work with Android Auto, Bluetooth and the Radio? Some stock apps do not
   share song info with Android, and then the card cannot show it.
 - After switching the car off and on, does Car Launcher come back?
-- Volume: the − and + buttons at the top press the head unit's own volume keys. With music
-  playing, press + or − a few times. Once the launcher has worked out which message carries the
-  volume level, the number appears and the slider can be dragged. If the slider ever shows a wrong
-  number, hold the number to reset it, then press + or − a few times again.
+- Volume: the bar at the top shows the head unit's volume. Drag it, or press − and +, which
+  repeat while held. It shows "Mute" while the sound is muted.
 
 ## Building an update
     ./gradlew testDebugUnitTest assembleRelease

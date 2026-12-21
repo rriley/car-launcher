@@ -11,8 +11,8 @@ import java.util.List;
  * emulator. On a real unit the firmware's own class is found first, and release builds do not
  * contain this one.
  *
- * The volume is reported as message 517 with a flag in the high bits, a made-up format that
- * the volume learner has to work out for itself.
+ * The volume is reported as message 515, in the head unit's format: level in the first argument,
+ * the highest level at the end of the second.
  */
 public class TWUtil {
     private static int frequency = 9850;
@@ -53,6 +53,7 @@ public class TWUtil {
         Log.i("FakeRadio", "channel " + type + ": " + what + "," + arg1);
         if (type != 1) return 0;
         if (what == 769) handler.obtainMessage(769, 1, 0).sendToTarget();
+        if (what == 515 && arg1 == 255) broadcast(515, volume, 0x80000028);
         if (what == 1025) handler.obtainMessage(1025, 2, frequency, "Car FM  ").sendToTarget();
         return 0;
     }
@@ -61,9 +62,7 @@ public class TWUtil {
         Log.i("FakeRadio", "channel " + type + ": " + what + "," + arg1 + "," + arg2);
         if (what == 513) {
             volume = Math.max(0, Math.min(40, volume + (arg2 == 1 ? 1 : -1)));
-            // Some unrelated chatter on a neighbouring message, as a real MCU would send.
-            broadcast(516, (int) (System.nanoTime() & 3), 0);
-            broadcast(517, 0x100 | volume, 0);
+            broadcast(515, volume, 0x80000028);
             return 0;
         }
         frequency += arg2 == 0 ? 510 : -510;

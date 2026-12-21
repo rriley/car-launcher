@@ -1,0 +1,26 @@
+package info.vsecurity.carlauncher
+
+/**
+ * The head unit's volume as its MCU reports it, in message 515, the one the stock status bar reads.
+ * The first argument holds the level, plus a top bit that is set while muted. The second one ends in
+ * the highest level: on the car it was 0x80000028, so 40.
+ */
+data class VolumeState(val level: Int? = null, val max: Int = DEFAULT_MAX, val muted: Boolean = false) {
+    fun after(what: Int, arg1: Int, arg2: Int): VolumeState {
+        if (what != MESSAGE) return this
+        val reportedMax = arg2 and 0xFF
+        return VolumeState(
+            level = arg1 and 0xFF,
+            max = if (reportedMax > 0) reportedMax else max,
+            muted = arg1 and MUTED != 0,
+        )
+    }
+
+    companion object {
+        const val MESSAGE = 515
+        /** Sent as message 515's argument, asks the MCU to report the volume. */
+        const val QUERY = 255
+        const val DEFAULT_MAX = 40
+        private const val MUTED = Int.MIN_VALUE // The top bit.
+    }
+}

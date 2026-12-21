@@ -31,8 +31,7 @@ class LauncherApp : Application() {
         apps = AppRepository(this)
         apps.start()
         logMirroringStatus()
-        // The start-up service has been found switched off; this shows when that happens.
-        events.add("launcher started, open at start-up: ${StartupService.isEnabled(this)}")
+        events.add("launcher started")
     }
 
     /**

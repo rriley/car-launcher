@@ -45,7 +45,7 @@ class HomeActivity : Activity() {
         setContentView(R.layout.activity_home)
         speedMonitor = SpeedMonitor(this, ::showSpeed)
         mediaMonitor = MediaMonitor(this, ::showMedia)
-        volume = VolumeLink(this, ::showVolume)
+        volume = VolumeLink(::showVolume)
         setUpVolume()
 
         for ((slot, id) in tileViews) {
@@ -72,10 +72,6 @@ class HomeActivity : Activity() {
 
         if (savedInstanceState == null && !hasLocationPermission() && !askedForLocation) {
             askForLocation()
-        }
-        if (!startupReminderShown && StartupService.wasSwitchedOff(this)) {
-            startupReminderShown = true
-            toast(getString(R.string.startup_switched_off))
         }
     }
 
@@ -170,7 +166,7 @@ class HomeActivity : Activity() {
         findViewById<SeekBar>(R.id.volume_slider).setOnSeekBarChangeListener(
             object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                    if (fromUser && volume.learner.level != null) {
+                    if (fromUser && volume.state.level != null) {
                         findViewById<TextView>(R.id.volume_level).text = progress.toString()
                     }
                 }
@@ -181,33 +177,28 @@ class HomeActivity : Activity() {
 
                 override fun onStopTrackingTouch(bar: SeekBar) {
                     draggingVolume = false
-                    if (volume.learner.level == null) toast(getString(R.string.volume_learn))
-                    else volume.moveTo(bar.progress)
+                    volume.moveTo(bar.progress)
                     showVolume()
                 }
             },
         )
-        // A way out if the wrong message was ever taken for the volume.
-        findViewById<View>(R.id.volume_level).setOnLongClickListener {
-            volume.close()
-            VolumeLink.forget(this)
-            volume = VolumeLink(this, ::showVolume).also { it.open() }
-            toast(getString(R.string.volume_forgotten))
-            showVolume()
-            true
-        }
     }
 
     private fun showVolume() {
         if (draggingVolume) return
-        val level = volume.learner.level
+        val state = volume.state
         with(findViewById<SeekBar>(R.id.volume_slider)) {
-            max = volume.max
-            progress = level ?: 0
-            alpha = if (level == null) 0.4f else 1f
+            max = state.max
+            progress = state.level ?: 0
+            // Greyed out until the head unit reports its volume, or while muted.
+            isEnabled = state.level != null
+            alpha = if (state.level == null || state.muted) 0.4f else 1f
         }
-        findViewById<TextView>(R.id.volume_level).text =
-            level?.toString() ?: getString(R.string.volume_unknown)
+        findViewById<TextView>(R.id.volume_level).text = when {
+            state.level == null -> getString(R.string.volume_unknown)
+            state.muted -> getString(R.string.volume_muted)
+            else -> state.level.toString()
+        }
     }
 
     /** Runs [action] on press, then again and again while the button stays down. */
@@ -335,9 +326,6 @@ class HomeActivity : Activity() {
         /** Whether the home screen is showing. */
         var visible = false
             private set
-
-        /** Once per launcher start is enough. */
-        private var startupReminderShown = false
 
         private const val FIRST_REPEAT_MS = 450L
         private const val REPEAT_MS = 180L

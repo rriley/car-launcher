@@ -13,10 +13,6 @@
     <string name="music_playing">Music is playing</string>
     <string name="music_paused">Music is paused</string>
     <string name="no_song_info">Song info stays on the phone</string>
-    <string name="open_at_startup">Open at start-up</string>
-    <string name="startup_switched_off">Open at start-up is off, probably after an update. Turn it on again in All apps › List my apps › Open at start-up.</string>
-    <string name="startup_label">Car Launcher: open at start-up</string>
-    <string name="startup_description">Returns to Car Launcher when the car starts and the unit opens its own launcher instead. It only sees which app is in front, never what is on the screen.</string>
     <string name="previous">Previous track</string>
     <string name="play_pause">Play or pause</string>
     <string name="next">Next track</string>
@@ -43,6 +39,5 @@
     <string name="volume_up">Volume up</string>
     <string name="volume_down">Volume down</string>
     <string name="volume_unknown">–</string>
-    <string name="volume_learn">Press + or − a few times to set up the volume slider</string>
-    <string name="volume_forgotten">Volume slider reset. Press + or − a few times to set it up again</string>
+    <string name="volume_muted">Mute</string>
 </resources>

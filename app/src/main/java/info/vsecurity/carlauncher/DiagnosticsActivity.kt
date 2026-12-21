@@ -49,11 +49,6 @@ class DiagnosticsActivity : Activity() {
         findViewById<View>(R.id.diag_save_apps).setOnClickListener { saveStockApps() }
         findViewById<View>(R.id.diag_home).setOnClickListener { chooseHome() }
         findViewById<View>(R.id.diag_notifications).setOnClickListener { openNotificationAccess() }
-        findViewById<View>(R.id.diag_startup).setOnClickListener {
-            openFirst(
-                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), Intent(Settings.ACTION_SETTINGS),
-            )
-        }
         findViewById<View>(R.id.diag_location).setOnClickListener { openLocationSettings() }
     }
 
@@ -112,7 +107,6 @@ class DiagnosticsActivity : Activity() {
             ),
             Row("Car Launcher is the Home app", isDefaultHome().toString()),
             Row("Tiles", tilesText()),
-            Row("Open at start-up", StartupService.isEnabled(this).toString()),
             Row("Apps with media controls", mediaText(listener)),
             Row("Sound", soundText()),
             Row("Radio", (application as LauncherApp).radioReport),

@@ -6,8 +6,7 @@
     android:orientation="vertical"
     android:padding="6dp">
 
-    <!-- Volume. The MCU only takes up and down keys, so the buttons work from the start; the
-         slider waits until the level has been found (see VolumeLink). -->
+    <!-- Volume: the head unit's own, through its MCU (see VolumeLink). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -38,7 +37,7 @@
 
         <TextView
             android:id="@+id/volume_level"
-            android:layout_width="64dp"
+            android:layout_width="80dp"
             android:layout_height="match_parent"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
