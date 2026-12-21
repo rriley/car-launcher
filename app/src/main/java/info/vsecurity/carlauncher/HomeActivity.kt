@@ -43,6 +43,7 @@ class HomeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
+        logArrival("opened", intent)
         speedMonitor = SpeedMonitor(this, ::showSpeed)
         mediaMonitor = MediaMonitor(this, ::showMedia)
         volume = VolumeLink(::showVolume)
@@ -75,9 +76,33 @@ class HomeActivity : Activity() {
         }
     }
 
+    /** Home pressed, or something else asking for the home screen while it already exists. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        logArrival("brought to front", intent)
+    }
+
+    /**
+     * Records who brings the home screen up: the asking app, when Android knows it, and the
+     * intent's flags and extras. A Home key press carries android.intent.extra.FROM_HOME_KEY.
+     * Written to find what sends the unit back home a few seconds after start-up; that was
+     * left unsolved (see the Tlink5 ENTER and Bluetooth "Pair success" notes in CLAUDE.md).
+     */
+    private fun logArrival(how: String, intent: Intent) {
+        if (!EventLog.ENABLED) return
+        val extras = intent.extras?.keySet()?.joinToString().orEmpty()
+        app.events.add(
+            "home $how by ${referrer?.host ?: "unknown"}, flags 0x${Integer.toHexString(intent.flags)}" +
+                if (extras.isEmpty()) "" else ", extras $extras",
+        )
+    }
+
     override fun onStart() {
         super.onStart()
         visible = true
+        // Also catches the home screen showing because the app in front closed or was killed.
+        app.events.add("home shown")
         registerReceiver(clockReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIME_CHANGED)

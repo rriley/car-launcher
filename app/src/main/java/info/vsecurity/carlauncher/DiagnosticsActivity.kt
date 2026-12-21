@@ -112,6 +112,7 @@ class DiagnosticsActivity : Activity() {
             Row("Radio", (application as LauncherApp).radioReport),
             Row("Volume", (application as LauncherApp).volumeReport),
             Row("Stock app notifications", MediaListenerService.describeStockApps()),
+            Row("Event log", if (EventLog.ENABLED) "on" else "off (EventLog.ENABLED)"),
         ) + (application as LauncherApp).events.lines().map { Row("[Event]", it) }
     }
 
