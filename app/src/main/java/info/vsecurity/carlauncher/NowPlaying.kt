@@ -30,9 +30,38 @@ object NowPlaying {
         return Choice.Nothing
     }
 
+    /** Where the play, skip and back buttons go. */
+    sealed interface Target {
+        /** Android's standard commands to one session. */
+        data class Commands(val index: Int) : Target
+
+        /** Media keys to one session, as a steering wheel button would send them. */
+        data class Keys(val index: Int) : Target
+
+        /** Media keys to whichever app Android picks, usually the last one that played. */
+        data object AnyApp : Target
+    }
+
+    fun target(choice: Choice, sessions: List<Session>): Target {
+        val mirroring = mirroring(sessions)
+        return when (choice) {
+            is Choice.Mirroring -> Target.Keys(choice.index)
+            // The stock Bluetooth app ignores Android's commands. While Android Auto is connected
+            // it shows the phone's song, but only Tlink5 can control the phone.
+            is Choice.App -> when {
+                sessions[choice.index].packageName != STOCK_BLUETOOTH_PACKAGE ->
+                    Target.Commands(choice.index)
+                mirroring != null -> Target.Keys(mirroring)
+                else -> Target.AnyApp
+            }
+            Choice.Radio, Choice.Nothing -> mirroring?.let { Target.Keys(it) } ?: Target.AnyApp
+        }
+    }
+
     /** The phone mirroring app's session. Tlink5 only has one while a phone is connected. */
     fun mirroring(sessions: List<Session>): Int? =
         sessions.indexOfFirst { it.packageName == MIRRORING_PACKAGE }.takeIf { it >= 0 }
 
+    const val STOCK_BLUETOOTH_PACKAGE = "com.tw.bt"
     const val MIRRORING_PACKAGE = "com.zjinnova.zlink"
 }

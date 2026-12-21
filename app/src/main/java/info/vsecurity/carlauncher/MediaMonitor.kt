@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
 import info.vsecurity.carlauncher.NowPlaying.Choice
+import info.vsecurity.carlauncher.NowPlaying.Target
 
 /** Follows whatever is playing, and controls it. */
 class MediaMonitor(private val context: Context, private val onChange: (State) -> Unit) {
@@ -103,18 +104,16 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
     }
 
     private fun control(keyCode: Int, action: (MediaController.TransportControls) -> Unit) {
-        val choice = choose()
         val down = KeyEvent(KeyEvent.ACTION_DOWN, keyCode)
         val up = KeyEvent(KeyEvent.ACTION_UP, keyCode)
-        val mirroring = (choice as? Choice.Mirroring)?.index
-        when {
-            choice is Choice.App -> action(controllers[choice.index].transportControls)
-            mirroring != null -> with(controllers[mirroring]) {
+        when (val target = NowPlaying.target(choose(), sessions())) {
+            is Target.Commands -> action(controllers[target.index].transportControls)
+            is Target.Keys -> with(controllers[target.index]) {
                 dispatchMediaButtonEvent(down)
                 dispatchMediaButtonEvent(up)
             }
-            else -> {
-                // Works without Notification access: Android passes the key to the last player.
+            Target.AnyApp -> {
+                // Works without Notification access too.
                 audio.dispatchMediaKeyEvent(down)
                 audio.dispatchMediaKeyEvent(up)
             }
@@ -139,7 +138,12 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
 
     private fun publish(): Unit = onChange(
         when (val choice = choose()) {
-            is Choice.App -> appState(controllers[choice.index])
+            is Choice.App -> appState(controllers[choice.index]).let { state ->
+                // During Android Auto, the Bluetooth app's song is the phone's.
+                val viaPhone = controllers[choice.index].packageName ==
+                    NowPlaying.STOCK_BLUETOOTH_PACKAGE && NowPlaying.mirroring(sessions()) != null
+                if (viaPhone) state.copy(source = context.getString(R.string.tile_carplay)) else state
+            }
             Choice.Radio -> State(
                 hasAccess = true,
                 source = context.getString(R.string.tile_radio),

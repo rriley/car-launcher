@@ -40,4 +40,29 @@ class NowPlayingTest {
 
     @Test fun pausedSongIsKept() =
         assertEquals(Choice.App(20), choose(dead + spotify.copy(playing = false)))
+
+    /** After a skip in Android Auto, the Bluetooth app shows the phone's new song. */
+    private val phoneSong = Session("com.tw.bt", playing = true, hasTitle = true)
+
+    @Test fun bluetoothSongDuringAndroidAutoIsControlledThroughTlink() {
+        val sessions = dead + phoneSong + tlink
+        val choice = choose(sessions, mirroring = true)
+        assertEquals(Choice.App(20), choice)
+        assertEquals(NowPlaying.Target.Keys(21), NowPlaying.target(choice, sessions))
+    }
+
+    @Test fun bluetoothAloneGetsSystemMediaKeys() {
+        val sessions = dead + phoneSong
+        assertEquals(NowPlaying.Target.AnyApp, NowPlaying.target(choose(sessions), sessions))
+    }
+
+    @Test fun otherAppsGetCommands() {
+        val sessions = dead + tlink + spotify
+        assertEquals(NowPlaying.Target.Commands(21), NowPlaying.target(choose(sessions), sessions))
+    }
+
+    @Test fun pausedAndroidAutoGetsKeys() {
+        val sessions = dead + ghost + tlink
+        assertEquals(NowPlaying.Target.Keys(21), NowPlaying.target(choose(sessions), sessions))
+    }
 }
