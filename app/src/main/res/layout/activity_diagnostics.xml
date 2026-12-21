@@ -33,6 +33,11 @@
                 android:text="@string/set_home" />
 
             <TextView
+                android:id="@+id/diag_startup"
+                style="@style/BarButton"
+                android:text="@string/open_at_startup" />
+
+            <TextView
                 android:id="@+id/diag_notifications"
                 style="@style/BarButton"
                 android:text="@string/notification_access" />

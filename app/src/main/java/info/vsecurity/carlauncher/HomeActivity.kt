@@ -68,6 +68,7 @@ class HomeActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        visible = true
         registerReceiver(clockReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIME_CHANGED)
@@ -81,6 +82,7 @@ class HomeActivity : Activity() {
     }
 
     override fun onStop() {
+        visible = false
         unregisterReceiver(clockReceiver)
         app.apps.removeListener(appsListener)
         speedMonitor.stop()
@@ -220,18 +222,26 @@ class HomeActivity : Activity() {
             setImageBitmap(state.art)
             visibility = if (state.art == null) View.GONE else View.VISIBLE
         }
-        findViewById<ImageButton>(R.id.media_play).setImageResource(
-            if (state.playing) R.drawable.ic_pause else R.drawable.ic_play,
-        )
+        with(findViewById<ImageButton>(R.id.media_play)) {
+            setImageResource(if (state.playing) R.drawable.ic_pause else R.drawable.ic_play)
+            isEnabled = state.canPause
+            imageAlpha = if (state.canPause) 255 else 70
+        }
     }
 
     /** Setting text makes the view measure itself again, so skip it when nothing changed. */
     private fun TextView.setTextIfChanged(new: String) {
         if (text.toString() != new) text = new
     }
+
+    companion object {
+        /** Whether the home screen is showing. */
+        var visible = false
+            private set
+    }
 }
 
-fun Activity.isDefaultHome(): Boolean {
+fun Context.isDefaultHome(): Boolean {
     val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
     return packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
         ?.activityInfo?.packageName == packageName

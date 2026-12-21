@@ -11,6 +11,7 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.media.AudioManager
 import android.media.session.MediaSessionManager
 import android.os.Build
 import android.os.Bundle
@@ -47,6 +48,11 @@ class DiagnosticsActivity : Activity() {
         findViewById<View>(R.id.diag_save).setOnClickListener { save() }
         findViewById<View>(R.id.diag_home).setOnClickListener { chooseHome() }
         findViewById<View>(R.id.diag_notifications).setOnClickListener { openNotificationAccess() }
+        findViewById<View>(R.id.diag_startup).setOnClickListener {
+            openFirst(
+                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), Intent(Settings.ACTION_SETTINGS),
+            )
+        }
         findViewById<View>(R.id.diag_location).setOnClickListener { openLocationSettings() }
     }
 
@@ -105,8 +111,12 @@ class DiagnosticsActivity : Activity() {
             ),
             Row("Car Launcher is the Home app", isDefaultHome().toString()),
             Row("Tiles", tilesText()),
+            Row("Open at start-up", StartupService.isEnabled(this).toString()),
             Row("Apps with media controls", mediaText(listener)),
-        )
+            Row("Sound", soundText()),
+            Row("Radio", (application as LauncherApp).radioReport),
+            Row("Stock app notifications", MediaListenerService.describeStockApps()),
+        ) + (application as LauncherApp).events.lines().map { Row("[Event]", it) }
     }
 
     private fun appRows(): List<Row> {
@@ -194,10 +204,20 @@ class DiagnosticsActivity : Activity() {
         return Slot.entries.joinToString { "${it.name}=${tiles.assigned(it)?.flattenToShortString()}" }
     }
 
+    private fun soundText(): String {
+        val audio = getSystemService(AudioManager::class.java)
+        val usages = audio.activePlaybackConfigurations.map { it.audioAttributes.usage }
+        return "music active: ${audio.isMusicActive}, players by usage: $usages"
+    }
+
     /** Which apps share song info. Titles are left out: the export gets passed around. */
     private fun mediaText(listener: ComponentName): String = try {
         getSystemService(MediaSessionManager::class.java).getActiveSessions(listener)
-            .joinToString { "${it.packageName} (song info: ${it.metadata != null})" }
+            .groupingBy {
+                "${it.packageName} (state: ${it.playbackState?.state}, title: ${it.metadata.title() != null})"
+            }
+            .eachCount()
+            .entries.joinToString { (session, count) -> "$count x $session" }
             .ifEmpty { "none" }
     } catch (_: SecurityException) {
         "needs Notification access"

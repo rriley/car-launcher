@@ -13,12 +13,18 @@
    The play and skip buttons work even without this.
 3. **Tiles:** it guesses which apps are Android Auto, Radio and Phone. Long-press a tile to change it.
 4. **Home app:** All apps > List my apps > Home app, pick Car Launcher, then Set as default.
+5. **Open at start-up:** the unit opens its own launcher when the car starts. To return to Car
+   Launcher by itself: All apps > List my apps > Open at start-up, then turn on
+   "Car Launcher: open at start-up". Android warns that such a service can observe your actions.
+   This one only sees which app is in front, and acts for 45 seconds after the car starts.
 
 Do not uninstall or disable the stock launcher: the car apps depend on it. It may flash up at
 boot; press Home if it stays. You can also open it from All apps > List my apps, marked `[Home app]`.
 
 ## Bring back the app list
-Open Tlink5, Radio and Music briefly first, so the file shows which of them share song info.
+Save one file while the radio is playing and one while Android Auto music is playing. Go to the
+Car Launcher home screen first each time: the radio is only checked while that is showing.
+The file also lists what happened the last few times the car started.
 All apps > List my apps > **Save to Downloads**. Copy the `car-launcher-….txt` file from Download
 to the USB stick with the file manager, or photograph the screen. It gives the real names of the
 stock apps, the Android version and the screen density.

@@ -10,6 +10,11 @@
     <string name="nothing_playing">Nothing playing</string>
     <string name="media_enable">Tap to show song info</string>
     <string name="media_enable_hint">Allow Notification access for Car Launcher</string>
+    <string name="music_playing">Music is playing</string>
+    <string name="no_song_info">Song info stays on the phone</string>
+    <string name="open_at_startup">Open at start-up</string>
+    <string name="startup_label">Car Launcher: open at start-up</string>
+    <string name="startup_description">Returns to Car Launcher when the car starts and the unit opens its own launcher instead. It only sees which app is in front, never what is on the screen.</string>
     <string name="previous">Previous track</string>
     <string name="play_pause">Play or pause</string>
     <string name="next">Next track</string>
