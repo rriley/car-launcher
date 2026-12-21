@@ -6,10 +6,58 @@
     android:orientation="vertical"
     android:padding="6dp">
 
+    <!-- Volume. The MCU only takes up and down keys, so the buttons work from the start; the
+         slider waits until the level has been found (see VolumeLink). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="58"
+        android:layout_weight="13"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/volume_down"
+            style="@style/VolumeButton"
+            android:contentDescription="@string/volume_down"
+            android:src="@drawable/ic_volume_down" />
+
+        <SeekBar
+            android:id="@+id/volume_slider"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:contentDescription="@string/volume"
+            android:maxHeight="18dp"
+            android:minHeight="18dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:progressDrawable="@drawable/volume_track"
+            android:splitTrack="false"
+            android:thumb="@drawable/volume_thumb" />
+
+        <TextView
+            android:id="@+id/volume_level"
+            android:layout_width="64dp"
+            android:layout_height="match_parent"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/volume_unknown"
+            android:textColor="@color/text"
+            android:textSize="24sp" />
+
+        <ImageButton
+            android:id="@+id/volume_up"
+            style="@style/VolumeButton"
+            android:contentDescription="@string/volume_up"
+            android:src="@drawable/ic_volume_up" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="62"
         android:baselineAligned="false"
         android:orientation="horizontal">
 
@@ -194,7 +242,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="42"
+        android:layout_weight="25"
         android:baselineAligned="false"
         android:orientation="horizontal">
 

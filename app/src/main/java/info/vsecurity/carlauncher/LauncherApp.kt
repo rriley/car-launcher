@@ -20,6 +20,9 @@ class LauncherApp : Application() {
     /** What the radio said while the home screen was last open, for the export. */
     var radioReport = "home screen not opened yet"
 
+    /** What the volume link learned while the home screen was last open, for the export. */
+    var volumeReport = "home screen not opened yet"
+
     override fun onCreate() {
         super.onCreate()
         events = EventLog(this)

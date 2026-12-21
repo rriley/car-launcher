@@ -4,4 +4,6 @@
     <dimen name="media_title">32sp</dimen>
     <dimen name="media_artist">24sp</dimen>
     <dimen name="speed">130sp</dimen>
+    <dimen name="tile_icon">64dp</dimen>
+    <dimen name="tile_label">24sp</dimen>
 </resources>

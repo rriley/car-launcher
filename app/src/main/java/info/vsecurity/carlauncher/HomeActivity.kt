@@ -9,9 +9,14 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.annotation.SuppressLint
+import android.os.Handler
+import android.os.Looper
+import android.view.MotionEvent
 import android.view.View
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.SeekBar
 import android.widget.TextView
 import java.util.Date
 import java.util.Locale
@@ -20,6 +25,8 @@ class HomeActivity : Activity() {
     private val app get() = application as LauncherApp
     private lateinit var speedMonitor: SpeedMonitor
     private lateinit var mediaMonitor: MediaMonitor
+    private lateinit var volume: VolumeLink
+    private var draggingVolume = false
     private var speedStatus = SpeedMonitor.Status.SEARCHING
     private var hasMediaAccess = false
 
@@ -38,6 +45,8 @@ class HomeActivity : Activity() {
         setContentView(R.layout.activity_home)
         speedMonitor = SpeedMonitor(this, ::showSpeed)
         mediaMonitor = MediaMonitor(this, ::showMedia)
+        volume = VolumeLink(this, ::showVolume)
+        setUpVolume()
 
         for ((slot, id) in tileViews) {
             val tile = findViewById<View>(id)
@@ -83,6 +92,8 @@ class HomeActivity : Activity() {
         showTiles()
         speedMonitor.start()
         mediaMonitor.start()
+        volume.open()
+        showVolume()
     }
 
     override fun onStop() {
@@ -91,6 +102,8 @@ class HomeActivity : Activity() {
         app.apps.removeListener(appsListener)
         speedMonitor.stop()
         mediaMonitor.stop()
+        app.volumeReport = volume.describe()
+        volume.close()
         super.onStop()
     }
 
@@ -148,6 +161,82 @@ class HomeActivity : Activity() {
     private fun chooseApp(slot: Slot) = startActivity(
         Intent(this, DrawerActivity::class.java).putExtra(DrawerActivity.EXTRA_SLOT, slot.name),
     )
+
+    // Volume
+
+    private fun setUpVolume() {
+        repeatWhileHeld(findViewById(R.id.volume_down)) { volume.step(up = false) }
+        repeatWhileHeld(findViewById(R.id.volume_up)) { volume.step(up = true) }
+        findViewById<SeekBar>(R.id.volume_slider).setOnSeekBarChangeListener(
+            object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                    if (fromUser && volume.learner.level != null) {
+                        findViewById<TextView>(R.id.volume_level).text = progress.toString()
+                    }
+                }
+
+                override fun onStartTrackingTouch(bar: SeekBar) {
+                    draggingVolume = true
+                }
+
+                override fun onStopTrackingTouch(bar: SeekBar) {
+                    draggingVolume = false
+                    if (volume.learner.level == null) toast(getString(R.string.volume_learn))
+                    else volume.moveTo(bar.progress)
+                    showVolume()
+                }
+            },
+        )
+        // A way out if the wrong message was ever taken for the volume.
+        findViewById<View>(R.id.volume_level).setOnLongClickListener {
+            volume.close()
+            VolumeLink.forget(this)
+            volume = VolumeLink(this, ::showVolume).also { it.open() }
+            toast(getString(R.string.volume_forgotten))
+            showVolume()
+            true
+        }
+    }
+
+    private fun showVolume() {
+        if (draggingVolume) return
+        val level = volume.learner.level
+        with(findViewById<SeekBar>(R.id.volume_slider)) {
+            max = volume.max
+            progress = level ?: 0
+            alpha = if (level == null) 0.4f else 1f
+        }
+        findViewById<TextView>(R.id.volume_level).text =
+            level?.toString() ?: getString(R.string.volume_unknown)
+    }
+
+    /** Runs [action] on press, then again and again while the button stays down. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun repeatWhileHeld(button: View, action: () -> Unit) {
+        val handler = Handler(Looper.getMainLooper())
+        val repeat = object : Runnable {
+            override fun run() {
+                action()
+                handler.postDelayed(this, REPEAT_MS)
+            }
+        }
+        button.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    view.isPressed = true
+                    action()
+                    handler.postDelayed(repeat, FIRST_REPEAT_MS)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    view.isPressed = false
+                    handler.removeCallbacks(repeat)
+                }
+            }
+            true
+        }
+        // Accessibility services and keyboards click instead of touching.
+        button.setOnClickListener { action() }
+    }
 
     // Speed
 
@@ -249,6 +338,9 @@ class HomeActivity : Activity() {
 
         /** Once per launcher start is enough. */
         private var startupReminderShown = false
+
+        private const val FIRST_REPEAT_MS = 450L
+        private const val REPEAT_MS = 180L
     }
 }
 

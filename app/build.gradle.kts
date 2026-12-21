@@ -10,8 +10,8 @@ android {
         applicationId = "info.vsecurity.carlauncher"
         minSdk = 28
         targetSdk = 31
-        versionCode = 10
-        versionName = "0.4.6"
+        versionCode = 11
+        versionName = "0.4.7"
     }
 
     buildTypes {

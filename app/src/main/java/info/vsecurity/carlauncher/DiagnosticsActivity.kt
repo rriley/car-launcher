@@ -116,6 +116,7 @@ class DiagnosticsActivity : Activity() {
             Row("Apps with media controls", mediaText(listener)),
             Row("Sound", soundText()),
             Row("Radio", (application as LauncherApp).radioReport),
+            Row("Volume", (application as LauncherApp).volumeReport),
             Row("Stock app notifications", MediaListenerService.describeStockApps()),
         ) + (application as LauncherApp).events.lines().map { Row("[Event]", it) }
     }
@@ -239,7 +240,10 @@ class DiagnosticsActivity : Activity() {
     private fun soundText(): String {
         val audio = getSystemService(AudioManager::class.java)
         val usages = audio.activePlaybackConfigurations.map { it.audioAttributes.usage }
-        return "music active: ${audio.isMusicActive}, players by usage: $usages"
+        val music = "${audio.getStreamVolume(AudioManager.STREAM_MUSIC)}/" +
+            "${audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}"
+        return "music active: ${audio.isMusicActive}, Android music volume: $music, " +
+            "players by usage: $usages"
     }
 
     /** Which apps share song info. Titles are left out: the export gets passed around. */
@@ -257,7 +261,11 @@ class DiagnosticsActivity : Activity() {
 
     private companion object {
         const val REQUEST_HOME = 1
-        val STOCK_APPS = listOf("com.tw.bt", "com.tw.service", "com.tw.core", "com.tw.coreservice")
+        val STOCK_APPS = listOf(
+            "com.tw.bt", "com.tw.service", "com.tw.core", "com.tw.coreservice",
+            // Whichever of these shows the volume bar knows the MCU's volume message.
+            "com.tw.eq", "com.android.systemui", "com.dofun.carsetting",
+        )
     }
 
     private inner class RowsAdapter : BaseAdapter() {

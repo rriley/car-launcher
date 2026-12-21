@@ -35,6 +35,10 @@ stock apps, the Android version and the screen density.
 - Do song info and the buttons work with Android Auto, Bluetooth and the Radio? Some stock apps do not
   share song info with Android, and then the card cannot show it.
 - After switching the car off and on, does Car Launcher come back?
+- Volume: the − and + buttons at the top press the head unit's own volume keys. With music
+  playing, press + or − a few times. Once the launcher has worked out which message carries the
+  volume level, the number appears and the slider can be dragged. If the slider ever shows a wrong
+  number, hold the number to reset it, then press + or − a few times again.
 
 ## Building an update
     ./gradlew testDebugUnitTest assembleRelease

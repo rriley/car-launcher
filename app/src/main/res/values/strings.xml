@@ -29,7 +29,7 @@
     <string name="back">Back</string>
     <string name="diagnostics">List my apps</string>
     <string name="save_export">Save to Downloads</string>
-    <string name="save_stock_apps">Save Bluetooth app</string>
+    <string name="save_stock_apps">Save stock apps</string>
     <string name="saving">Saving…</string>
     <string name="set_home">Home app</string>
     <string name="notification_access">Notification access</string>
@@ -39,4 +39,10 @@
     <string name="cannot_open">Could not open %1$s</string>
     <string name="no_settings_screen">This unit has no such settings screen</string>
     <string name="loading">Loading…</string>
+    <string name="volume">Volume</string>
+    <string name="volume_up">Volume up</string>
+    <string name="volume_down">Volume down</string>
+    <string name="volume_unknown">–</string>
+    <string name="volume_learn">Press + or − a few times to set up the volume slider</string>
+    <string name="volume_forgotten">Volume slider reset. Press + or − a few times to set it up again</string>
 </resources>
