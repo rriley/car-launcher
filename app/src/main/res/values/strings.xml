@@ -28,6 +28,8 @@
     <string name="back">Back</string>
     <string name="diagnostics">List my apps</string>
     <string name="save_export">Save to Downloads</string>
+    <string name="save_stock_apps">Save Bluetooth app</string>
+    <string name="saving">Saving…</string>
     <string name="set_home">Home app</string>
     <string name="notification_access">Notification access</string>
     <string name="location_settings">Location</string>

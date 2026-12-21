@@ -40,6 +40,9 @@ object NowPlaying {
 
         /** Media keys to whichever app Android picks, usually the last one that played. */
         data object AnyApp : Target
+
+        /** The stock Bluetooth app, through the unit's own channel ([BluetoothLink]). */
+        data object StockBluetooth : Target
     }
 
     fun target(choice: Choice, sessions: List<Session>): Target {
@@ -52,7 +55,8 @@ object NowPlaying {
                 sessions[choice.index].packageName != STOCK_BLUETOOTH_PACKAGE ->
                     Target.Commands(choice.index)
                 mirroring != null -> Target.Keys(mirroring)
-                else -> Target.AnyApp
+                // It ignores media keys too (22.12): its key handler is off on this firmware.
+                else -> Target.StockBluetooth
             }
             Choice.Radio, Choice.Nothing -> mirroring?.let { Target.Keys(it) } ?: Target.AnyApp
         }

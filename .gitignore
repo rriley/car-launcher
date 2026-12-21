@@ -6,3 +6,4 @@ local.properties
 *.iml
 captures/
 *.apk
+from_car/

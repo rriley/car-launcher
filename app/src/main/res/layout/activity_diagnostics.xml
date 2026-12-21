@@ -28,6 +28,11 @@
                 android:textColor="@color/accent" />
 
             <TextView
+                android:id="@+id/diag_save_apps"
+                style="@style/BarButton"
+                android:text="@string/save_stock_apps" />
+
+            <TextView
                 android:id="@+id/diag_home"
                 style="@style/BarButton"
                 android:text="@string/set_home" />

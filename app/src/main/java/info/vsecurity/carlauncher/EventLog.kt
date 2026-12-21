@@ -22,6 +22,6 @@ class EventLog(context: Context) {
 
     private companion object {
         const val KEY = "lines"
-        const val MAX_LINES = 80
+        const val MAX_LINES = 150
     }
 }

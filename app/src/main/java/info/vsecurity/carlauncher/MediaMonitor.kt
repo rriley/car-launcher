@@ -88,25 +88,41 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
 
     fun previous() {
         if (choose() == Choice.Radio) return radio.seek(up = false)
-        control(KeyEvent.KEYCODE_MEDIA_PREVIOUS) { it.skipToPrevious() }
+        control(KeyEvent.KEYCODE_MEDIA_PREVIOUS, BluetoothLink.Button.PREVIOUS) { it.skipToPrevious() }
     }
 
     fun next() {
         if (choose() == Choice.Radio) return radio.seek(up = true)
-        control(KeyEvent.KEYCODE_MEDIA_NEXT) { it.skipToNext() }
+        control(KeyEvent.KEYCODE_MEDIA_NEXT, BluetoothLink.Button.NEXT) { it.skipToNext() }
     }
 
     fun playPause() {
         val choice = choose()
         if (choice == Choice.Radio) return
         val playing = choice is Choice.App && controllers[choice.index].isPlaying()
-        control(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) { if (playing) it.pause() else it.play() }
+        control(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, BluetoothLink.Button.PLAY_PAUSE) {
+            if (playing) it.pause() else it.play()
+        }
     }
 
-    private fun control(keyCode: Int, action: (MediaController.TransportControls) -> Unit) {
+    private fun control(
+        keyCode: Int,
+        bluetooth: BluetoothLink.Button,
+        action: (MediaController.TransportControls) -> Unit,
+    ) {
         val down = KeyEvent(KeyEvent.ACTION_DOWN, keyCode)
         val up = KeyEvent(KeyEvent.ACTION_UP, keyCode)
-        when (val target = NowPlaying.target(choose(), sessions())) {
+        val target = NowPlaying.target(choose(), sessions())
+        val name = KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_MEDIA_")
+        app.events.add(
+            "button $name: " + when (target) {
+                is Target.Commands -> "command to ${controllers[target.index].packageName}"
+                is Target.Keys -> "key to ${controllers[target.index].packageName}"
+                Target.AnyApp -> "key to Android"
+                Target.StockBluetooth -> BluetoothLink.press(bluetooth)
+            },
+        )
+        when (target) {
             is Target.Commands -> action(controllers[target.index].transportControls)
             is Target.Keys -> with(controllers[target.index]) {
                 dispatchMediaButtonEvent(down)
@@ -117,6 +133,7 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
                 audio.dispatchMediaKeyEvent(down)
                 audio.dispatchMediaKeyEvent(up)
             }
+            Target.StockBluetooth -> Unit // Sent above, so the log has its result.
         }
     }
 

@@ -25,6 +25,8 @@ class LauncherApp : Application() {
         apps = AppRepository(this)
         apps.start()
         logMirroringStatus()
+        // The start-up service has been found switched off; this shows when that happens.
+        events.add("launcher started, open at start-up: ${StartupService.isEnabled(this)}")
     }
 
     /**
@@ -49,6 +51,8 @@ class LauncherApp : Application() {
             private var last: String? = null
 
             override fun onReceive(context: Context, intent: Intent) {
+                // Tlink5 also sends many messages without a status; they say nothing useful.
+                if (intent.getStringExtra("status") == null) return
                 val status = "Tlink5: ${intent.getStringExtra("status")}, " +
                     "mode ${intent.getStringExtra("phoneMode")}, extras ${intent.extras?.keySet()?.joinToString()}"
                 if (status != last) events.add(status)

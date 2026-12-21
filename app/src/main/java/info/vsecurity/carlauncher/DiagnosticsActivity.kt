@@ -46,6 +46,7 @@ class DiagnosticsActivity : Activity() {
 
         findViewById<View>(R.id.diag_back).setOnClickListener { finish() }
         findViewById<View>(R.id.diag_save).setOnClickListener { save() }
+        findViewById<View>(R.id.diag_save_apps).setOnClickListener { saveStockApps() }
         findViewById<View>(R.id.diag_home).setOnClickListener { chooseHome() }
         findViewById<View>(R.id.diag_notifications).setOnClickListener { openNotificationAccess() }
         findViewById<View>(R.id.diag_startup).setOnClickListener {
@@ -150,20 +151,51 @@ class DiagnosticsActivity : Activity() {
         }
     }
 
+    /**
+     * Copies the stock Bluetooth app and the system services it may use to Downloads, so their
+     * code can be studied on a computer: nothing documents how to control the Bluetooth app.
+     */
+    private fun saveStockApps() {
+        toast(getString(R.string.saving))
+        thread {
+            val saved = STOCK_APPS.mapNotNull { name ->
+                try {
+                    val info = packageManager.getApplicationInfo(name, 0)
+                    val files = listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()
+                    files.forEachIndexed { i, path ->
+                        val suffix = if (i == 0) "" else "-split$i"
+                        write("$name$suffix.apk", "application/octet-stream") { out ->
+                            File(path).inputStream().use { it.copyTo(out) }
+                        }
+                    }
+                    name
+                } catch (_: PackageManager.NameNotFoundException) {
+                    null
+                } catch (e: Exception) {
+                    "$name failed (${e.message ?: e.javaClass.simpleName})"
+                }
+            }
+            runOnUiThread { toast(getString(R.string.saved_to, saved.joinToString())) }
+        }
+    }
+
+    private fun write(name: String, text: String): String =
+        write(name, "text/plain") { it.write(text.toByteArray()) }
+
     /** Returns where the file went, for the message. */
-    private fun write(name: String, text: String): String {
+    private fun write(name: String, type: String, body: (java.io.OutputStream) -> Unit): String {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             val dir = getExternalFilesDir(null) ?: throw IOException("no storage")
-            return File(dir, name).apply { writeText(text) }.path
+            return File(dir, name).apply { outputStream().use(body) }.path
         }
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
-            put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+            put(MediaStore.Downloads.MIME_TYPE, type)
         }
         val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             ?: throw IOException("no Downloads folder")
         val stream = contentResolver.openOutputStream(uri) ?: throw IOException("cannot write")
-        stream.use { it.write(text.toByteArray()) }
+        stream.use(body)
         return "${Environment.DIRECTORY_DOWNLOADS}/$name"
     }
 
@@ -225,6 +257,7 @@ class DiagnosticsActivity : Activity() {
 
     private companion object {
         const val REQUEST_HOME = 1
+        val STOCK_APPS = listOf("com.tw.bt", "com.tw.service", "com.tw.core", "com.tw.coreservice")
     }
 
     private inner class RowsAdapter : BaseAdapter() {

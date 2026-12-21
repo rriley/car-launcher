@@ -51,10 +51,13 @@ class NowPlayingTest {
         assertEquals(NowPlaying.Target.Keys(21), NowPlaying.target(choice, sessions))
     }
 
-    @Test fun bluetoothAloneGetsSystemMediaKeys() {
+    @Test fun bluetoothAloneGoesThroughTheUnit() {
         val sessions = dead + phoneSong
-        assertEquals(NowPlaying.Target.AnyApp, NowPlaying.target(choose(sessions), sessions))
+        assertEquals(NowPlaying.Target.StockBluetooth, NowPlaying.target(choose(sessions), sessions))
     }
+
+    @Test fun nothingChosenGetsSystemMediaKeys() =
+        assertEquals(NowPlaying.Target.AnyApp, NowPlaying.target(Choice.Nothing, dead))
 
     @Test fun otherAppsGetCommands() {
         val sessions = dead + tlink + spotify
