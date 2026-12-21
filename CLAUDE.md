@@ -1,63 +1,100 @@
-# Project brief: custom launcher for my Android car head unit
+# Car Launcher
 
-## Goal
-Build a lightweight, custom Android home-screen launcher for an aftermarket Chinese Android head unit in my car. It must run well on a low-spec device (2 GB RAM, 1280×720) and be easier and nicer to use than the stock launcher or third-party car launchers (FCC, AGAMA, CarWebGuru).
+A lightweight Android home-screen launcher (Kotlin, plain Views) for an aftermarket head unit
+in a 2008 Land Cruiser Prado. The home screen has a volume bar, clock/date, GPS speed,
+a now-playing card, and tiles for Android Auto, Radio, Phone and All apps. The app drawer includes
+a "List my apps" diagnostics screen that stands in for ADB. INSTALL.md is the guide for the car.
 
-## The car
-- 2008 Toyota Land Cruiser Prado (J120 / 120 series)
-- Strong sun, so a dark, high-contrast UI is needed
+## The head unit (verified from its exports)
 
-## The head unit (from its System Info screen)
-| Field | Value |
-|---|---|
-| Boot version | GB0xLH0_M8_JYY09K720L35QH07_90_241030 |
-| MCU version | T13.1.1-100-10-A6939D-250505(6) |
-| Application version | V13_20251121.114703_APP-THEME1 |
-| System version | V13.1.1_20251121.115731_OS-EN |
-| Android version (reported) | 12 (may be inflated, which is common on budget units) |
-| Screen | 1280×720 |
-| RAM / storage | 2 GB / 32 GB |
-| CarSetting version | master.20251016_1453 |
-| CAN version | Unknown (no CAN decoder detected; normal for a J120) |
+- TopWay "T13" unit, probably an Allwinner A133. It is really **Android 10 (API 29)**, although
+  it reports 12. It is 32-bit armeabi-v7a, 1280×720 at **160 dpi**, with 2 GB RAM. It is slow,
+  so avoid animations and background work.
+- **No ADB** of any kind. Every change reaches the car as an APK on a USB stick. Each test cycle
+  means the owner drives out, installs, tries it, then saves an export with "List my apps › Save to
+  Downloads" and copies it into `from_car/`.
+- Stock packages:
+  - launcher `com.dofun.variety` (never uninstall or disable it: the car apps depend on it)
+  - wireless Android Auto: Tlink5 `com.zjinnova.zlink`
+  - radio `com.tw.radio`, Bluetooth `com.tw.bt`
+  - system service `com.tw.service`, EQ `com.tw.eq`
+- Developer options password: `7890`.
 
-**Likely platform:** a generic "T13" Chinese head unit, probably on the **Allwinner A133** SoC (quad-core Cortex-A53, entry-level GPU). Other owners with the same T13.1.1-…-A6939D MCU string and V13.1.1 system describe units sold as "T100" / "T196B-T100". The stock launcher is reportedly called "infinite launcher". Other units in this family are reported to use a QN8035 radio chip and a PT2313 audio chip (not confirmed on mine).
+## Firmware facts (found by reverse-engineering the stock APKs; don't re-derive)
 
-Known performance limit: struggles to multitask (e.g., video and GPS at the same time). The launcher must be light: no heavy animations or live wallpapers.
+The stock apps talk to the MCU through `android.tw.john.TWUtil`. It exists only in the firmware,
+so the launcher reaches it by reflection: `TWUtil(channel)`, `open(short[] ids[, speed])`,
+`start()`, `addHandler(tag, Handler)`, `write(what, arg1[, arg2])`, `stop()`, `close()`.
+- **Channel 1 (MCU) is shared safely.** RadioLink and VolumeLink each open it with `start()`.
+- **Channel 8 is the Bluetooth module's serial port.** Open, write and close per command.
+  **Never `start()` it**, because that reads messages away from com.tw.bt.
+- **Channel 16 is com.tw.service's.** Write only, and never start it, or it steals the
+  steering-wheel key messages.
+- **Radio (channel 1):**
+  - Queries: 769,255 / 1025,255 / 1028,255. 769 a1==1 means the radio is on. 1025 a1=2 gives the
+    frequency in arg2 and the station name in obj. 1028 carries the RDS name.
+  - Seek: 1025,1,0 (up) and 1025,1,1 (down).
+  - **Never send 1025,0**: it auto-stores stations and erases the presets.
+- **Bluetooth music (channel 8):** `open(ids, 115200)`, then write 20,0 (play/pause), 20,2 (next)
+  or 20,3 (previous). com.tw.bt ignores Android media keys, and leaks MediaSessions, one of which
+  stays stuck at "playing". SessionTracker records the last change per session to find the live one.
+- **Volume:**
+  - The MCU sets the real volume. com.tw.service pins Android's STREAM_MUSIC at a fixed level,
+    so AudioManager is useless here.
+  - Message 515 reports it: arg1 holds the level in its low byte plus a mute flag in the top bit,
+    and the low byte of arg2 is the max (40). Write 515,255 to query it.
+  - To change it, send the virtual keys 513,1,1 (up) or 513,1,2 (down) on channel 16. There is
+    no absolute "set level" command.
+- **Android Auto (Tlink5):**
+  - Its MediaSession has no metadata, but media keys sent to its session work.
+  - It broadcasts the action `com.zjinnova.zlink` with an extra `status`: MAIN_AUDIO_START/STOP,
+    CONNECTED, DISCONNECT, MAIN_PAGE_SHOW/HIDDEN.
+- `stock/` holds the stock APKs saved from the unit (kept locally, not in the repo):
+  - com.tw.service, com.tw.bt, com.tw.eq, com.tw.core, com.tw.coreservice
+  - SystemUI, which has the volume and status-bar code
+  - com.dofun.carsetting
+  Inspect them with `~/Android/Sdk/build-tools/*/dexdump -d` on each `classes*.dex`
+  (jadx is not available). Unzip into the session scratchpad, not the repo.
 
-## Access and unlock codes that worked on this unit
-- **Developer options password:** `7890`
-- **USB debugging password:** `john@tw-desktop`
-- USB debugging is now **enabled**, but the device's USB ports don't allow a debugging connection.
-- Factory settings password: not yet confirmed. Common ones for these units are 8888, 1617, 126, 3368.
+## Code map (`app/src/main/java/info/vsecurity/carlauncher/`)
 
-## ADB status: not working
-- There is **no Wireless debugging** option in Developer options.
-- `adb connect <ip>:5555` over a phone hotspot was **refused**, so the unit isn't listening on the network.
-- ADB over USB has not worked so far. Untested:
-  - a **USB-A to USB-A** cable on each of the unit's USB leads
-  - a "USB mode: Host/Device/OTG" toggle in factory settings
-  - a port scan (e.g., the Fing app) for ADB on a port other than 5555
-- **Plan assumes no ADB.** The APK will be installed from a USB stick using the unit's file manager, then set as the home app under Settings → Apps → Default apps → Home app.
+- `HomeActivity` handles the screen.
+- `MediaMonitor` + `NowPlaying` choose what the card shows and where its buttons go. NowPlaying is
+  pure logic and unit-tested.
+- `RadioLink`/`TunerState`, `BluetoothLink` and `VolumeLink`/`VolumeState` are the TWUtil wrappers.
+- `Tiles`/`TileMatcher` assign tiles. `SpeedMonitor`/`SpeedFilter` handle GPS speed.
+- `DiagnosticsActivity` is the export, and `EventLog` keeps the last 150 events for it. **When
+  adding behaviour that can only be tested in the car, log it to EventLog or add a diagnostics
+  row**, because the export is the only feedback channel.
+- `app/src/debug/java/android/tw/john/TWUtil.java` is a fake MCU for debug builds. It provides
+  the radio (98.5 FM "Car FM") and the volume (message 515), and logs to tag `FakeRadio`.
+  Release builds use the firmware's class.
 
-## Launcher requirements (draft, to be confirmed with me)
-- **Home screen:** big tiles for the apps I use most (CarPlay/Android Auto app, Radio, Phone/Bluetooth), a large clock and date, and the current speed as calculated by GPS.
-- **Media card:** now-playing info and play/pause/next/previous for any app (via NotificationListenerService / MediaSession). Needs Notification access.
-- **App drawer:** every installed app, including the stock Radio, Bluetooth, EQ and car settings apps.
-- **"List my apps" debug screen:** shows package and activity names of all installed apps. This replaces `adb shell pm list packages`, so we can find the stock apps' names and open them directly.
-- **Nice-to-haves:** a GPS speedometer, automatic night mode at sunset, swipeable pages.
-- Landscape only, designed for 1280×720, large touch targets for use while driving.
+## Build, test, deliver
 
-## Constraints and known limits
-- Radio tuning, CAN, the MCU and steering-wheel buttons are controlled by the manufacturer's private code. The launcher can **open** the stock Radio app, but it can't tune stations itself.
-- On these units, the stock launcher may briefly appear at boot even when another launcher is the default. Pressing Home switches to the custom one. Without ADB, `cmd package set-home-activity` isn't available to work around this.
-- **Don't uninstall or disable the stock launcher.** The car apps depend on it.
-- Use minSdk compatible with Android 12 (API 31), and possibly lower in case the reported Android version is inflated. Consider minSdk 26–28 for safety.
+- Build: `./gradlew testDebugUnitTest assembleRelease lintRelease`. The release APK is
+  R8-minified and signed with `~/.android/debug.keystore`, which must stay the same key or
+  updates won't install.
+- Settings: minSdk 28, targetSdk 31, plain Android Views. The only dependency is junit; keep it
+  that way.
+- For each version:
+  1. Bump `versionCode`/`versionName` in `app/build.gradle.kts`.
+  2. Copy the release APK to `dist/car-launcher.apk`.
+  3. Update INSTALL.md if anything changes for the owner.
+- Emulator: the AVD `car29` (API 29, 1280×720) is the main test device. Start it with
+  `~/Android/Sdk/emulator/emulator -avd car29 -port 5584 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect`,
+  using `setsid nohup … &`. Stop it with `adb -s emulator-5584 emu kill`.
+  - Install the debug APK, then check with screenshots (`adb exec-out screencap -p`) and with
+    `uiautomator dump`, reading view ids such as `media_title` and `volume_level`.
+  - Check the layout at the unit's 160 dpi; the sizes in `values/dimens.xml` are for that alone.
+    If the AVD is set to another density, use `adb shell wm density 160`, then
+    `wm density reset` afterwards.
+  - `car28` and `car31` exist for API checks.
 
-## Build and delivery
-- Native Android app (Kotlin), producing a signed, installable **APK** (a debug-signed APK is fine for sideloading).
-- I'll copy the APK to a USB stick and install it on the head unit.
+## Working with the owner
 
-## Open questions for the next chat
-1. Exactly which apps go on the main screen?
-2. Look and feel: a minimal flat design, or something that resembles a car dashboard?
-3. Any extras from the nice-to-have list?
+- The owner tests in the car and drops logs into `from_car/`. That folder is git-ignored: **never commit
+  logs**. Stock APKs saved there belong in `stock/`.
+- Commit only when asked, one commit per version, with a "(0.x.y)" suffix in the subject.
+- When something can't be verified without the car, say so plainly and make the next export
+  answer the open question.

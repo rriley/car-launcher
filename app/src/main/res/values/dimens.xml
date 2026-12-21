@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Sized for the head unit: 1280x720 at 160 dpi, so 720 dp tall. -->
 <resources>
-    <dimen name="media_source">16sp</dimen>
-    <dimen name="media_title">24sp</dimen>
-    <dimen name="media_artist">20sp</dimen>
-    <dimen name="speed">76sp</dimen>
-    <dimen name="tile_icon">48dp</dimen>
-    <dimen name="tile_label">20sp</dimen>
+    <dimen name="media_source">20sp</dimen>
+    <dimen name="media_title">32sp</dimen>
+    <dimen name="media_artist">24sp</dimen>
+    <dimen name="speed">130sp</dimen>
+    <dimen name="tile_icon">64dp</dimen>
+    <dimen name="tile_label">24sp</dimen>
 </resources>
