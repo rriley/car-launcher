@@ -31,7 +31,7 @@
                 android:autoSizeMinTextSize="24sp"
                 android:autoSizeTextType="uniform"
                 android:fontFamily="sans-serif-medium"
-                android:gravity="center_vertical"
+                android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/text" />
@@ -44,7 +44,7 @@
                 android:autoSizeMaxTextSize="40sp"
                 android:autoSizeMinTextSize="14sp"
                 android:autoSizeTextType="uniform"
-                android:gravity="center_vertical"
+                android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/text_dim" />
@@ -54,47 +54,46 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="46"
-                android:baselineAligned="false"
                 android:focusable="false"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:gravity="center"
+                android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/speed"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="160sp"
-                    android:autoSizeMinTextSize="24sp"
-                    android:autoSizeTextType="uniform"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center_vertical"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="@string/no_speed"
-                    android:textColor="@color/accent" />
-
+                <!-- The number and its unit stay together, centred as one. -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="match_parent"
+                        android:id="@+id/speed"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="@string/no_speed"
+                        android:textColor="@color/accent"
+                        android:textSize="@dimen/speed" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
                         android:text="@string/kmh"
                         android:textColor="@color/text"
                         android:textSize="28sp" />
-
-                    <TextView
-                        android:id="@+id/speed_status"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:maxLines="2"
-                        android:textColor="@color/text_dim"
-                        android:textSize="16sp" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/speed_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:textColor="@color/text_dim"
+                    android:textSize="16sp"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 

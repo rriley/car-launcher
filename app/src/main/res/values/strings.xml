@@ -11,6 +11,7 @@
     <string name="media_enable">Tap to show song info</string>
     <string name="media_enable_hint">Allow Notification access for Car Launcher</string>
     <string name="music_playing">Music is playing</string>
+    <string name="music_paused">Music is paused</string>
     <string name="no_song_info">Song info stays on the phone</string>
     <string name="open_at_startup">Open at start-up</string>
     <string name="startup_label">Car Launcher: open at start-up</string>

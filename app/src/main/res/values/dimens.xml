@@ -3,4 +3,5 @@
     <dimen name="media_source">16sp</dimen>
     <dimen name="media_title">24sp</dimen>
     <dimen name="media_artist">20sp</dimen>
+    <dimen name="speed">76sp</dimen>
 </resources>

@@ -152,6 +152,10 @@ class HomeActivity : Activity() {
         findViewById<TextView>(R.id.speed).setTextIfChanged(
             kmh?.toString() ?: getString(R.string.no_speed),
         )
+        with(findViewById<TextView>(R.id.speed_status)) {
+            // Hidden while the speed is fine, so the number sits in the middle.
+            visibility = if (status == SpeedMonitor.Status.OK) View.GONE else View.VISIBLE
+        }
         findViewById<TextView>(R.id.speed_status).setTextIfChanged(
             when (status) {
                 SpeedMonitor.Status.NO_PERMISSION -> getString(R.string.speed_permission)

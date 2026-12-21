@@ -51,6 +51,8 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
         }
     }
     private val publishLater = Runnable { publish() }
+    private val app = context.applicationContext as LauncherApp
+    private val mirroringListener: () -> Unit = { publish() }
 
     private fun hasAccess() = context.getSystemService(NotificationManager::class.java)
         .isNotificationListenerAccessGranted(component)
@@ -58,6 +60,7 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
     fun start() {
         stop()
         audio.registerAudioPlaybackCallback(audioCallback, handler)
+        app.addMirroringListener(mirroringListener)
         radio.open()
         if (hasAccess()) {
             try {
@@ -72,7 +75,8 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
     }
 
     fun stop() {
-        (context.applicationContext as LauncherApp).radioReport = radio.describe()
+        app.radioReport = radio.describe()
+        app.removeMirroringListener(mirroringListener)
         radio.close()
         audio.unregisterAudioPlaybackCallback(audioCallback)
         handler.removeCallbacks(publishLater)
@@ -102,11 +106,7 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
         val choice = choose()
         val down = KeyEvent(KeyEvent.ACTION_DOWN, keyCode)
         val up = KeyEvent(KeyEvent.ACTION_UP, keyCode)
-        val mirroring = when (choice) {
-            is Choice.Mirroring -> choice.index
-            Choice.Nothing -> NowPlaying.mirroring(sessions()) // Paused on the phone.
-            else -> null
-        }
+        val mirroring = (choice as? Choice.Mirroring)?.index
         when {
             choice is Choice.App -> action(controllers[choice.index].transportControls)
             mirroring != null -> with(controllers[mirroring]) {
@@ -132,7 +132,10 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
         NowPlaying.Session(it.packageName, it.isPlaying(), it.metadata.title() != null)
     }
 
-    private fun choose() = NowPlaying.choose(sessions(), radio.tuner.on, audio.isMusicActive)
+    /** Tlink5 says when its sound starts and stops; until it has, go by whether anything plays. */
+    private fun choose() = NowPlaying.choose(
+        sessions(), radio.tuner.on, app.mirroringAudio ?: audio.isMusicActive,
+    )
 
     private fun publish(): Unit = onChange(
         when (val choice = choose()) {
@@ -148,9 +151,11 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
             is Choice.Mirroring -> State(
                 hasAccess = true,
                 source = context.getString(R.string.tile_carplay),
-                title = context.getString(R.string.music_playing),
+                title = context.getString(
+                    if (choice.playing) R.string.music_playing else R.string.music_paused,
+                ),
                 artist = context.getString(R.string.no_song_info),
-                playing = true,
+                playing = choice.playing,
             )
             Choice.Nothing -> State(hasAccess = hasAccess())
         },

@@ -27,7 +27,23 @@ class LauncherApp : Application() {
         logMirroringStatus()
     }
 
-    /** Tlink5 broadcasts its connection status. Only logged so far, to learn what it sends. */
+    /**
+     * Whether Tlink5 last said its sound started (MAIN_AUDIO_START) or stopped, or null when it
+     * has said neither since a phone connected.
+     */
+    var mirroringAudio: Boolean? = null
+        private set
+    private val mirroringListeners = mutableSetOf<() -> Unit>()
+
+    fun addMirroringListener(listener: () -> Unit) {
+        mirroringListeners += listener
+    }
+
+    fun removeMirroringListener(listener: () -> Unit) {
+        mirroringListeners -= listener
+    }
+
+    /** Tlink5 broadcasts its status, including when its sound starts and stops. */
     private fun logMirroringStatus() {
         val receiver = object : BroadcastReceiver() {
             private var last: String? = null
@@ -37,6 +53,14 @@ class LauncherApp : Application() {
                     "mode ${intent.getStringExtra("phoneMode")}, extras ${intent.extras?.keySet()?.joinToString()}"
                 if (status != last) events.add(status)
                 last = status
+                val audio = when (intent.getStringExtra("status")) {
+                    "MAIN_AUDIO_START" -> true
+                    "MAIN_AUDIO_STOP" -> false
+                    "CONNECTED", "DISCONNECT", "DISCONNECTED" -> null
+                    else -> return
+                }
+                mirroringAudio = audio
+                mirroringListeners.toList().forEach { it() }
             }
         }
         registerReceiver(receiver, IntentFilter(NowPlaying.MIRRORING_PACKAGE))
