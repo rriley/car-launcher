@@ -62,6 +62,7 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
         stop()
         audio.registerAudioPlaybackCallback(audioCallback, handler)
         app.addMirroringListener(mirroringListener)
+        app.sessions.start() // In case Notification access was granted since the launcher started.
         radio.open()
         if (hasAccess()) {
             try {
@@ -145,7 +146,10 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
     }
 
     private fun sessions() = controllers.map {
-        NowPlaying.Session(it.packageName, it.isPlaying(), it.metadata.title() != null)
+        NowPlaying.Session(
+            it.packageName, it.isPlaying(), it.metadata.title() != null,
+            app.sessions.lastChanged(it.sessionToken),
+        )
     }
 
     /** Tlink5 says when its sound starts and stops; until it has, go by whether anything plays. */

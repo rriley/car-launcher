@@ -14,6 +14,7 @@
     <string name="music_paused">Music is paused</string>
     <string name="no_song_info">Song info stays on the phone</string>
     <string name="open_at_startup">Open at start-up</string>
+    <string name="startup_switched_off">Open at start-up is off, probably after an update. Turn it on again in All apps › List my apps › Open at start-up.</string>
     <string name="startup_label">Car Launcher: open at start-up</string>
     <string name="startup_description">Returns to Car Launcher when the car starts and the unit opens its own launcher instead. It only sees which app is in front, never what is on the screen.</string>
     <string name="previous">Previous track</string>

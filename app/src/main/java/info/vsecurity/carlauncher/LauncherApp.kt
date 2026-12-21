@@ -14,6 +14,8 @@ class LauncherApp : Application() {
 
     lateinit var events: EventLog
         private set
+    lateinit var sessions: SessionTracker
+        private set
 
     /** What the radio said while the home screen was last open, for the export. */
     var radioReport = "home screen not opened yet"
@@ -21,6 +23,7 @@ class LauncherApp : Application() {
     override fun onCreate() {
         super.onCreate()
         events = EventLog(this)
+        sessions = SessionTracker(this).also { it.start() }
         tiles = Tiles(this)
         apps = AppRepository(this)
         apps.start()

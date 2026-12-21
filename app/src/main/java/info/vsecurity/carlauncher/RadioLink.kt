@@ -89,6 +89,7 @@ class RadioLink(private val onChange: () -> Unit) {
     private companion object {
         const val TAG = "carlauncher"
         const val QUERY = 255
-        val MESSAGES = shortArrayOf(769, 1025, 1026, 1028, 1029)
+        /** 40448 is the head unit's audio source; it is only logged so far. */
+        val MESSAGES = shortArrayOf(769, 1025, 1026, 1028, 1029, 40448.toShort())
     }
 }

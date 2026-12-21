@@ -64,6 +64,10 @@ class HomeActivity : Activity() {
         if (savedInstanceState == null && !hasLocationPermission() && !askedForLocation) {
             askForLocation()
         }
+        if (!startupReminderShown && StartupService.wasSwitchedOff(this)) {
+            startupReminderShown = true
+            toast(getString(R.string.startup_switched_off))
+        }
     }
 
     override fun onStart() {
@@ -242,6 +246,9 @@ class HomeActivity : Activity() {
         /** Whether the home screen is showing. */
         var visible = false
             private set
+
+        /** Once per launcher start is enough. */
+        private var startupReminderShown = false
     }
 }
 

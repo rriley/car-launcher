@@ -42,6 +42,7 @@ class StartupService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
+        prefs.edit().putBoolean(WANTED, true).apply()
         registerReceiver(screenReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
@@ -106,10 +107,16 @@ class StartupService : AccessibilityService() {
 
     companion object {
         private const val ASLEEP = "asleep"
+        private const val WANTED = "wanted"
         private const val BOOT_MS = 4 * 60_000L
         private const val GUARD_MS = 45_000L
         private const val SETTLE_MS = 300L
         private const val MAX_PRESSES = 5
+
+        /** It was on once and is off now: app updates switch it off on this unit. */
+        fun wasSwitchedOff(context: Context) =
+            context.getSharedPreferences("startup", MODE_PRIVATE).getBoolean(WANTED, false) &&
+                !isEnabled(context)
 
         fun isEnabled(context: Context): Boolean {
             val enabled = Settings.Secure.getString(

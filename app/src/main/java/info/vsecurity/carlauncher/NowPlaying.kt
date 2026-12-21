@@ -2,7 +2,16 @@ package info.vsecurity.carlauncher
 
 /** Decides what the media card is about. Pure Kotlin so it can be unit tested. */
 object NowPlaying {
-    data class Session(val packageName: String, val playing: Boolean, val hasTitle: Boolean)
+    /**
+     * One media session, in the order Android lists them. [changed] is when it was last seen to
+     * change (elapsed-realtime ms), or 0 if it has not been since the launcher started.
+     */
+    data class Session(
+        val packageName: String,
+        val playing: Boolean,
+        val hasTitle: Boolean,
+        val changed: Long = 0,
+    )
 
     sealed interface Choice {
         /** Index into the sessions. */
@@ -15,15 +24,20 @@ object NowPlaying {
     }
 
     /**
-     * Stock apps leave dead sessions behind: the Bluetooth app keeps some without song info, one
-     * of them even marked as playing. So while a phone is mirrored, only a session with a title
-     * can win over it. [mirroringPlaying] is whether the mirroring app's sound is on.
+     * The stock Bluetooth app leaves dead sessions behind, some frozen as "playing" with a song.
+     * Of each app's sessions only the live one counts (see [live]).
+     *
+     * The radio comes first: the head unit plays one source at a time, and while it plays the
+     * radio the phone may still be streaming to the Bluetooth app, which then says "playing".
+     * [mirroringPlaying] is whether the mirroring app's sound is on.
      */
     fun choose(sessions: List<Session>, radioOn: Boolean, mirroringPlaying: Boolean): Choice {
-        fun find(test: (Session) -> Boolean) = sessions.indexOfFirst(test).takeIf { it >= 0 }
+        val live = live(sessions)
+        fun find(test: (Session) -> Boolean) =
+            sessions.indices.firstOrNull { it in live && test(sessions[it]) }
 
-        find { it.playing && it.hasTitle }?.let { return Choice.App(it) }
         if (radioOn) return Choice.Radio
+        find { it.playing && it.hasTitle }?.let { return Choice.App(it) }
         mirroring(sessions)?.let { return Choice.Mirroring(it, mirroringPlaying) }
         find { it.playing }?.let { return Choice.App(it) }
         find { it.hasTitle }?.let { return Choice.App(it) }
@@ -61,6 +75,17 @@ object NowPlaying {
             Choice.Radio, Choice.Nothing -> mirroring?.let { Target.Keys(it) } ?: Target.AnyApp
         }
     }
+
+    /**
+     * Index of each app's live session: the one that changed last. Until one has been seen to
+     * change, the first that Android lists, which puts playing ones on top.
+     */
+    fun live(sessions: List<Session>): Set<Int> =
+        sessions.indices.groupBy { sessions[it].packageName }
+            .values.map { group ->
+                group.reduce { best, next -> if (sessions[next].changed > sessions[best].changed) next else best }
+            }
+            .toSet()
 
     /** The phone mirroring app's session. Tlink5 only has one while a phone is connected. */
     fun mirroring(sessions: List<Session>): Int? =
