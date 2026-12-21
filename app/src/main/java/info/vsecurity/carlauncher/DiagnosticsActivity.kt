@@ -5,11 +5,13 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.app.NotificationManager
 import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.media.session.MediaSessionManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -43,7 +45,7 @@ class DiagnosticsActivity : Activity() {
 
         findViewById<View>(R.id.diag_back).setOnClickListener { finish() }
         findViewById<View>(R.id.diag_save).setOnClickListener { save() }
-        findViewById<View>(R.id.diag_home).setOnClickListener { openHomeSettings() }
+        findViewById<View>(R.id.diag_home).setOnClickListener { chooseHome() }
         findViewById<View>(R.id.diag_notifications).setOnClickListener { openNotificationAccess() }
         findViewById<View>(R.id.diag_location).setOnClickListener { openLocationSettings() }
     }
@@ -73,6 +75,7 @@ class DiagnosticsActivity : Activity() {
             PackageManager.PERMISSION_GRANTED
         val mb = 1024 * 1024
         return listOf(
+            Row("Car Launcher", packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()),
             Row("Android", "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"),
             Row(
                 "Device",
@@ -101,6 +104,8 @@ class DiagnosticsActivity : Activity() {
                     .isNotificationListenerAccessGranted(listener).toString(),
             ),
             Row("Car Launcher is the Home app", isDefaultHome().toString()),
+            Row("Tiles", tilesText()),
+            Row("Apps with media controls", mediaText(listener)),
         )
     }
 
@@ -152,19 +157,54 @@ class DiagnosticsActivity : Activity() {
         return "${Environment.DIRECTORY_DOWNLOADS}/$name"
     }
 
-    private fun openHomeSettings() {
-        val intents = mutableListOf(
-            Intent(Settings.ACTION_HOME_SETTINGS),
-            Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // Android's own "make this your Home app?" dialog, for units that hide the setting.
+    /** Asks with Android's own "make this your Home app?" dialog, or else opens the setting. */
+    private fun chooseHome() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !isDefaultHome()) {
             val roles = getSystemService(RoleManager::class.java)
             if (roles.isRoleAvailable(RoleManager.ROLE_HOME)) {
-                intents += roles.createRequestRoleIntent(RoleManager.ROLE_HOME)
+                try {
+                    // Must be "ForResult": the dialog closes itself if it can't tell who asked.
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(
+                        roles.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME,
+                    )
+                    return
+                } catch (_: ActivityNotFoundException) {
+                    // Firmware without the dialog.
+                }
             }
         }
-        openFirst(*intents.toTypedArray())
+        openHomeSettings()
+    }
+
+    private fun openHomeSettings() = openFirst(
+        Intent(Settings.ACTION_HOME_SETTINGS),
+        Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        // Also reached without a dialog, once "Don't ask again" was ticked.
+        if (requestCode == REQUEST_HOME && resultCode != RESULT_OK) openHomeSettings()
+    }
+
+    private fun tilesText(): String {
+        val tiles = (application as LauncherApp).tiles
+        return Slot.entries.joinToString { "${it.name}=${tiles.assigned(it)?.flattenToShortString()}" }
+    }
+
+    /** Which apps share song info. Titles are left out: the export gets passed around. */
+    private fun mediaText(listener: ComponentName): String = try {
+        getSystemService(MediaSessionManager::class.java).getActiveSessions(listener)
+            .joinToString { "${it.packageName} (song info: ${it.metadata != null})" }
+            .ifEmpty { "none" }
+    } catch (_: SecurityException) {
+        "needs Notification access"
+    }
+
+    private companion object {
+        const val REQUEST_HOME = 1
     }
 
     private inner class RowsAdapter : BaseAdapter() {

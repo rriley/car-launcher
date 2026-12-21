@@ -30,5 +30,20 @@ class TileMatcherTest {
         assertEquals(1, TileMatcher.best(Slot.PHONE.keywords, two))
     }
 
+    /** Real names from the head unit's export. */
+    @Test fun matchesStockAppsOnTheHeadUnit() {
+        val unit = listOf(
+            Candidate("AndroiTS GPS Test", "com.androits.gps.test.pro", "com.androits.gps.test.GpsTest"),
+            Candidate("Bluetooth", "com.tw.bt", "com.tw.bt.ATBluetoothActivity"),
+            Candidate("CarMate", "com.dofun.carassistant.car", "com.dofun.carassistant.car.ui.WelcomeActivity"),
+            Candidate("DoFun Play", "com.dofun.market", "com.auto.market.module.launch.LaunchActivity"),
+            Candidate("Radio", "com.tw.radio", "com.tw.radio.RadioActivity"),
+            Candidate("Tlink5", "com.zjinnova.zlink", "com.zjinnova.android.zlink.features.main.MainActivity"),
+        )
+        assertEquals(5, TileMatcher.best(Slot.CARPLAY.keywords, unit))
+        assertEquals(4, TileMatcher.best(Slot.RADIO.keywords, unit))
+        assertEquals(1, TileMatcher.best(Slot.PHONE.keywords, unit))
+    }
+
     @Test fun noMatch() = assertNull(TileMatcher.best(Slot.RADIO.keywords, apps.take(1)))
 }

@@ -13,7 +13,7 @@
     <string name="previous">Previous track</string>
     <string name="play_pause">Play or pause</string>
     <string name="next">Next track</string>
-    <string name="tile_carplay">CarPlay</string>
+    <string name="tile_carplay">Android Auto</string>
     <string name="tile_radio">Radio</string>
     <string name="tile_phone">Phone</string>
     <string name="all_apps">All apps</string>

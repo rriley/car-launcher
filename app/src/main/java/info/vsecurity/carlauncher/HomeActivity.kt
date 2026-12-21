@@ -117,13 +117,15 @@ class HomeActivity : Activity() {
             val entry = apps.find { it.component == component }
             with(findViewById<View>(id)) {
                 val icon = findViewById<ImageView>(R.id.tile_icon)
-                if (entry != null) {
+                val fits = entry != null && app.tiles.fits(slot, entry)
+                if (entry != null && !fits) {
                     app.apps.loadIcon(entry.component, icon)
                 } else {
-                    icon.tag = null
-                    icon.setImageResource(R.drawable.ic_add)
+                    icon.tag = null // Drops an app icon that is still loading.
+                    icon.setImageResource(if (fits) slot.icon else R.drawable.ic_add)
                 }
-                findViewById<TextView>(R.id.tile_label).text = entry?.label ?: getString(slot.title)
+                findViewById<TextView>(R.id.tile_label).text =
+                    if (entry == null || fits) getString(slot.title) else entry.label
                 findViewById<View>(R.id.tile_hint).visibility =
                     if (entry == null) View.VISIBLE else View.GONE
             }
