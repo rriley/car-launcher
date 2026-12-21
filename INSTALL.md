@@ -1,0 +1,37 @@
+# Installing Car Launcher on the head unit
+
+## Install
+1. Copy `dist/car-launcher.apk` to a USB stick and plug it into the unit.
+2. Open the APK in the unit's file manager. If asked, allow installing unknown apps.
+3. Open **Car Launcher** from the stock launcher's app list and look around. Until it is the
+   Home app, Back takes you out of it.
+
+## Set it up
+1. **Location:** choose Precise and "While using the app". This is for the speed display.
+2. **Song info:** tap the Now playing card and turn on Car Launcher.
+   If the switch is greyed out, go to Settings > Apps > Car Launcher > ⋮ > Allow restricted settings.
+   The play and skip buttons work even without this.
+3. **Tiles:** it guesses which apps are CarPlay, Radio and Phone. Long-press a tile to change it.
+4. **Home app:** All apps > List my apps > Home app, then pick Car Launcher.
+
+Do not uninstall or disable the stock launcher: the car apps depend on it. It may flash up at
+boot; press Home if it stays. You can also open it from All apps > List my apps, marked `[Home app]`.
+
+## Bring back the app list
+All apps > List my apps > **Save to Downloads**. Copy the `car-launcher-….txt` file from Download
+to the USB stick with the file manager, or photograph the screen. It gives the real names of the
+stock apps, the Android version and the screen density.
+
+## Check while parked, then with a passenger
+- Is the screen readable in direct sun?
+- Does the speed appear outdoors? The first GPS fix can take a few minutes.
+- Do song info and the buttons work with CarPlay, Bluetooth and the Radio? Some stock apps do not
+  share song info with Android, and then the card cannot show it.
+- After switching the car off and on, does Car Launcher come back?
+
+## Building an update
+    ./gradlew testDebugUnitTest assembleRelease
+    cp app/build/outputs/apk/release/app-release.apk dist/car-launcher.apk
+
+Raise `versionCode` in `app/build.gradle.kts` each time. Back up `~/.android/debug.keystore`:
+updates signed with any other key are refused until the old version is uninstalled.

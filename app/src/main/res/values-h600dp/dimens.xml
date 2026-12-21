@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="media_source">20sp</dimen>
+    <dimen name="media_title">32sp</dimen>
+    <dimen name="media_artist">24sp</dimen>
+</resources>

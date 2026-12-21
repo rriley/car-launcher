@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Car Launcher</string>
+    <string name="kmh">km/h</string>
+    <string name="no_speed">--</string>
+    <string name="speed_permission">Tap to allow GPS speed</string>
+    <string name="speed_location_off">Location is off: tap to turn on</string>
+    <string name="speed_searching">Waiting for GPS</string>
+    <string name="now_playing">Now playing</string>
+    <string name="nothing_playing">Nothing playing</string>
+    <string name="media_enable">Tap to show song info</string>
+    <string name="media_enable_hint">Allow Notification access for Car Launcher</string>
+    <string name="previous">Previous track</string>
+    <string name="play_pause">Play or pause</string>
+    <string name="next">Next track</string>
+    <string name="tile_carplay">CarPlay</string>
+    <string name="tile_radio">Radio</string>
+    <string name="tile_phone">Phone</string>
+    <string name="all_apps">All apps</string>
+    <string name="tap_to_choose">Tap to choose</string>
+    <string name="choose_for">Choose an app for: %1$s</string>
+    <string name="back">Back</string>
+    <string name="diagnostics">List my apps</string>
+    <string name="save_export">Save to Downloads</string>
+    <string name="set_home">Home app</string>
+    <string name="notification_access">Notification access</string>
+    <string name="location_settings">Location</string>
+    <string name="saved_to">Saved: %1$s</string>
+    <string name="save_failed">Could not save: %1$s</string>
+    <string name="cannot_open">Could not open %1$s</string>
+    <string name="no_settings_screen">This unit has no such settings screen</string>
+    <string name="loading">Loading…</string>
+</resources>
