@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Day. The night colours are in values-night; CarActivity chooses. -->
+<!-- Day: sand and teal. White cards were too bright in the car, and grey ones too dull.
+     The night colours are in values-night; CarActivity chooses. -->
 <resources>
-    <color name="background">#FFE6EAEF</color>
-    <color name="surface">#FFFFFFFF</color>
-    <color name="surface_pressed">#FFC3CCD7</color>
-    <color name="text">#FF0B0E12</color>
-    <color name="text_dim">#FF414B58</color>
-    <!-- Amber is too pale to read on white. -->
-    <color name="accent">#FFA84300</color>
+    <color name="background">#FFCDB98F</color>
+    <color name="surface">#FFE2D3B0</color>
+    <color name="surface_pressed">#FFAE9A6E</color>
+    <color name="text">#FF14110A</color>
+    <color name="text_dim">#FF40371F</color>
+    <!-- The night screen's amber is too pale to read on sand. -->
+    <color name="accent">#FF00505A</color>
 
     <!-- Dark by day too: the firmware's status bar icons may always be white. -->
     <color name="system_bar">#FF050608</color>

@@ -35,7 +35,7 @@ stock apps, the Android version and the screen density.
 - Volume: the bar at the top shows the head unit's volume. Drag the round knob, or press − and +,
   which repeat while held. Tapping elsewhere on the bar does nothing, so a stray touch can't make
   it loud. Tap the number to mute, and again to unmute.
-- Screen: light by day, and dark while the headlights are on.
+- Screen: sand-coloured by day, and dark while the headlights are on.
 - Radio: the skip buttons go through your saved stations. Hold one to search for the next station.
 
 ## Building an update
