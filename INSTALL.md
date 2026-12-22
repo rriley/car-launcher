@@ -1,46 +1,77 @@
-# Installing Car Launcher on the head unit
+# Installing Car Launcher
 
-## Install
-1. Copy `dist/car-launcher.apk` to a USB stick and plug it into the unit.
+Car Launcher is a home screen for TopWay-based Android head units: volume, clock, GPS speed, what's
+playing, and large tiles for Android Auto, Radio, Phone and all apps.
+
+## What you need
+
+- **A head unit running Android 9 or later.** The layout is made for a 1280×720 screen at 160 dpi.
+- **TopWay firmware**, for the volume bar, the radio on the now-playing card, Bluetooth music
+  buttons and the day/night colours. These units have stock apps whose package names start with
+  `com.tw.`, such as `com.tw.radio`. On other units those parts do nothing, and the screen stays dark.
+- **A USB stick.** ADB is not needed.
+
+It has only been tested on one unit: a TopWay "T13" (Allwinner A133) that reports Android 12 but is
+really Android 10. Other firmware versions may behave differently, so try it while parked, starting
+at a low volume.
+
+## Build the APK
+
+You need the Android SDK and a full JDK.
+
+    ./gradlew testDebugUnitTest assembleRelease
+
+The APK is `app/build/outputs/apk/release/app-release.apk`. It is signed with your own
+`~/.android/debug.keystore`. Keep a backup of that file: Android refuses an update signed with a
+different key until the old version is uninstalled.
+
+## Install it
+
+1. Copy the APK to the USB stick and plug it into the unit.
 2. Open the APK in the unit's file manager. If asked, allow installing unknown apps.
-3. Open **Car Launcher** from the stock launcher's app list and look around. Until it is the
+3. Open **Car Launcher** from the stock launcher's app list and look around. Until you make it the
    Home app, Back takes you out of it.
 
+To update, raise `versionCode` in `app/build.gradle.kts`, build again, and install over the old version.
+
 ## Set it up
-1. **Location:** choose Precise and "While using the app". This is for the speed display.
-2. **Song info:** tap the Now playing card and turn on Car Launcher.
-   If the switch is greyed out, go to Settings > Apps > Car Launcher > ⋮ > Allow restricted settings.
-   The play and skip buttons work even without this.
-3. **Tiles:** it guesses which apps are Android Auto, Radio and Phone. Long-press a tile to change it.
-4. **Home app:** All apps > List my apps > Home app, pick Car Launcher, then Set as default.
-5. **Old "open at start-up" switch:** versions before 0.4.8 added "Car Launcher: open at start-up"
-   under Accessibility. It is gone after this update; nothing needs doing.
 
-Do not uninstall or disable the stock launcher: the car apps depend on it. It may flash up at
-boot; press Home if it stays. You can also open it from All apps > List my apps, marked `[Home app]`.
+1. **Speed:** allow location when asked, choosing Precise and "While using the app" if offered.
+2. **Song info:** tap the now-playing card and turn on Car Launcher under Notification access. If the
+   switch is greyed out, go to Settings > Apps > Car Launcher > ⋮ > Allow restricted settings. The
+   play and skip buttons work without this.
+3. **Tiles:** the launcher guesses which apps are Android Auto, Radio and Phone. Long-press a tile to
+   choose another app.
+4. **Home app:** open All apps > List my apps > Home app and choose Car Launcher.
 
-## Bring back the app list
-Save one file while the radio is playing and one while Android Auto music is playing. Go to the
-Car Launcher home screen first each time: the radio is only checked while that is showing.
-All apps > List my apps > **Save to Downloads**. Copy the `car-launcher-….txt` file from Download
-to the USB stick with the file manager, or photograph the screen. It gives the real names of the
-stock apps, the Android version and the screen density.
+**Do not uninstall or disable the stock launcher.** Other car apps may depend on it. It may appear
+briefly at start-up; press Home if it stays.
 
-## Check while parked, then with a passenger
-- Is the screen readable in direct sun?
-- Does the speed appear outdoors? The first GPS fix can take a few minutes.
-- Do song info and the buttons work with Android Auto, Bluetooth and the Radio? Some stock apps do not
-  share song info with Android, and then the card cannot show it.
-- After switching the car off and on, does Car Launcher come back?
-- Volume: the bar at the top shows the head unit's volume. Drag the round knob, or press − and +,
-  which repeat while held. Tapping elsewhere on the bar does nothing, so a stray touch can't make
-  it loud. Tap the number to mute, and again to unmute.
-- Screen: sand-coloured by day, and dark while the headlights are on.
-- Radio: the skip buttons go through your saved stations. Hold one to search for the next station.
+## Using it
 
-## Building an update
-    ./gradlew testDebugUnitTest assembleRelease
-    cp app/build/outputs/apk/release/app-release.apk dist/car-launcher.apk
+- **Volume:** drag the round knob, or press − and +, which repeat while held. Tapping elsewhere on the
+  bar does nothing, so a stray touch can't make it loud. Tap the number to mute or unmute. Changing
+  the volume also unmutes.
+- **Radio:** with the radio on, the skip buttons step through your saved stations. Hold one to search
+  for the next station.
+- **Day and night:** the screen is sand-coloured by day and dark while the unit is in night mode,
+  which normally follows the headlights.
+- **Speed:** it comes from GPS, needs a view of the sky, and can take a few minutes to appear the
+  first time. It is not a replacement for the car's speedometer.
 
-Raise `versionCode` in `app/build.gradle.kts` each time. Back up `~/.android/debug.keystore`:
-updates signed with any other key are refused until the old version is uninstalled.
+## If something doesn't work
+
+- **The card shows no song title.** Check Notification access. Some apps, including some Android Auto
+  apps, don't share song info with Android, so there is nothing to show.
+- **The volume shows "–".** The unit hasn't reported its volume. If it stays that way, the firmware
+  probably isn't TopWay's, or works differently.
+- **The stock launcher comes back.** Set the Home app again (see "Set it up").
+
+For more detail, open All apps > **List my apps**, which shows the real Android version, the screen,
+the installed apps and what the firmware answered. First visit the home screen with the radio or
+music playing, because the firmware is only checked while that is showing. **Save to Downloads** writes
+it all to a `car-launcher-….txt` file. It lists every app on the unit, so read it before posting it
+publicly.
+
+To go back to the stock launcher, choose it under All apps > List my apps > Home app, then uninstall
+Car Launcher.
