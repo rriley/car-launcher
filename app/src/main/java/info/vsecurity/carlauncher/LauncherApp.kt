@@ -39,7 +39,7 @@ class LauncherApp : Application() {
         tiles = Tiles(this)
         apps = AppRepository(this)
         apps.start()
-        logMirroringStatus()
+        followMirroringStatus()
         events.add("launcher started")
     }
 
@@ -59,8 +59,8 @@ class LauncherApp : Application() {
         mirroringListeners -= listener
     }
 
-    /** Tlink5 broadcasts its status, including when its sound starts and stops. */
-    private fun logMirroringStatus() {
+    /** Tlink5 broadcasts its status, including when its sound starts and stops. The card needs it. */
+    private fun followMirroringStatus() {
         val receiver = object : BroadcastReceiver() {
             private var last: String? = null
 
