@@ -1,7 +1,6 @@
 package info.vsecurity.carlauncher
 
 import android.Manifest
-import android.app.Activity
 import android.app.ActivityManager
 import android.app.NotificationManager
 import android.app.role.RoleManager
@@ -31,7 +30,7 @@ import java.util.Locale
 import kotlin.concurrent.thread
 
 /** Shows what this head unit really is and has installed. It stands in for ADB. */
-class DiagnosticsActivity : Activity() {
+class DiagnosticsActivity : CarActivity() {
     private class Row(val label: String, val detail: String, val open: (() -> Unit)? = null)
 
     private var rows = emptyList<Row>()

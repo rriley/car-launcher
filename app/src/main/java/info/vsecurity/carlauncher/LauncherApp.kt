@@ -23,6 +23,15 @@ class LauncherApp : Application() {
     /** What the volume link learned while the home screen was last open, for the export. */
     var volumeReport = "home screen not opened yet"
 
+    /**
+     * Whether the head unit is in night mode, which follows the headlights. Remembered, so the
+     * right colours show at once after a restart. Night until a unit says otherwise.
+     */
+    var night: Boolean
+        get() = screenPrefs.getBoolean("night", true)
+        set(value) = screenPrefs.edit().putBoolean("night", value).apply()
+    private val screenPrefs by lazy { getSharedPreferences("screen", MODE_PRIVATE) }
+
     override fun onCreate() {
         super.onCreate()
         events = EventLog(this)

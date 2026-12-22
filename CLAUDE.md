@@ -37,7 +37,7 @@ so the launcher reaches it by reflection: `TWUtil(channel)`, `open(short[] ids[,
   - Reports: 1025 with a1=1 is the band (0 and 1 FM, 2 AM), with a1=4 the tuned preset's index, and
     with a1=0 flags, where 0x80 means it is storing stations. 1026 is a preset: the low byte of
     arg1 is the index (0-17), arg2 the frequency, 0 for an empty place.
-  - Tune to a preset: 1026,index,band. **Not confirmed in the car yet (0.5.0).** Send no other
+  - Tune to a preset: 1026,index,band. Proven in the car (22 Dec 2026). Send no other
     form of 1026.
   - The stock radio code is inside com.tw.bt (class `b.b.a.b.j.b.g`); `next()` and `ke()` are its
     next and previous preset.
@@ -52,13 +52,14 @@ so the launcher reaches it by reflection: `TWUtil(channel)`, `open(short[] ids[,
     and the low byte of arg2 is the max (40). Write 515,255 to query it.
   - One step: the virtual keys 513,1,1 (up) or 513,1,2 (down) on channel 16. Proven in the car.
   - Set the level: 515,1,level. Mute: 515,0,1, unmute: 515,0,0. Both on channel 16, as
-    com.tw.service's own volume window sends them (classes `Va`, `Ua`, `Ta`). **Not confirmed in
-    the car yet (0.5.0)**, nor whether setting a level unmutes.
-- **Day or night (channel 1), not confirmed in the car yet (0.5.1):** message 516, as SystemUI
+    com.tw.service's own volume window sends them (classes `Va`, `Ua`, `Ta`). Proven in the car
+    (22 Dec 2026). Setting a level while muted also unmutes.
+- **Day or night (channel 1):** message 516, as SystemUI
   reads it. arg1 is 1 in night mode; arg2 has the day brightness in its low byte and the night
   brightness in the next. Query with 516,255. **Never send 516,0,n or 516,1,n**: they set the
-  brightness. RadioLink logs it to learn whether it follows the headlights; if it does, a light
-  daytime screen can use it, and if not, sunset times worked out from GPS.
+  brightness. In the car (22 Dec 2026) it went 0, 1, 0 within 9 s during the headlight test, without
+  being asked again, so since 0.5.2 it chooses between the light day
+  screen and the dark night one. Both brightnesses were 10.
 - **Android Auto (Tlink5):**
   - Its MediaSession has no metadata, but media keys sent to its session work.
   - It broadcasts the action `com.zjinnova.zlink` with an extra `status`: MAIN_AUDIO_START/STOP,
@@ -69,6 +70,7 @@ so the launcher reaches it by reflection: `TWUtil(channel)`, `open(short[] ids[,
   connects; that code opens no screens. Tlink5 logs "ENTER" about 4 s after boot. The
   firmware also kills and restarts the launcher's process now and then (paired "launcher
   started" events). The cause was never confirmed, and the owner chose not to chase it.
+  One clue (22 Dec 2026): 3 s after "ENTER", com.tw.service itself brought the home screen to front.
   HomeActivity's arrival logging (`logArrival`, "home shown") was written for this, and it
   needs the event log switched on.
 - `stock/` holds the stock APKs saved from the unit (kept locally, not in the repo):
@@ -81,19 +83,24 @@ so the launcher reaches it by reflection: `TWUtil(channel)`, `open(short[] ids[,
 ## Code map (`app/src/main/java/info/vsecurity/carlauncher/`)
 
 - `HomeActivity` handles the screen.
+- `CarActivity` is the base of all three screens. It picks the day (`values/`) or night
+  (`values-night/`) colours from `LauncherApp.night`, which HomeActivity sets from message 516. Use
+  `@color/…` in layouts and icons, never fixed colours. The status bar stays dark in both, because
+  nobody has checked whether the firmware's icons can turn dark. Without a report it stays dark.
 - `MediaMonitor` + `NowPlaying` choose what the card shows and where its buttons go. NowPlaying is
   pure logic and unit-tested.
 - `RadioLink`/`TunerState`, `BluetoothLink` and `VolumeLink`/`VolumeState` are the TWUtil wrappers.
 - `Tiles`/`TileMatcher` assign tiles. `SpeedMonitor`/`SpeedFilter` handle GPS speed.
 - `DiagnosticsActivity` is the export, and `EventLog` keeps the last 150 events for it. The
-  event log is **on since 0.5.0** (`EventLog.ENABLED`) to see whether the car takes the new volume,
-  mute and preset commands, and what message 516 reports. Switch it off again once they are confirmed, leaving the calls in
-  place. **When adding behaviour that can only be tested in the
+  event log is **on since 0.5.0** (`EventLog.ENABLED`) because the day and night
+  screens (0.5.2) are untested in the car; every radio and volume command is confirmed. Switch it
+  off again after that, leaving the calls in place. **When adding behaviour that can only be tested in the
   car, set it to true and log to EventLog, or add a diagnostics
   row**, because the export is the only feedback channel.
 - `app/src/debug/java/android/tw/john/TWUtil.java` is a fake MCU for debug builds. It provides
   the radio (98.5 FM "Car FM", four presets) and the volume (message 515), and logs to tag
-  `FakeRadio`. It throws on a command we should never send.
+  `FakeRadio`. `adb shell setprop debug.carlauncher.night 1` (or 0) works its
+  headlights. It throws on a command we should never send.
   Release builds use the firmware's class.
 
 ## Build, test, deliver

@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Day. The night colours are in values-night; CarActivity chooses. -->
 <resources>
-    <color name="background">#FF050608</color>
-    <color name="surface">#FF15181D</color>
-    <color name="surface_pressed">#FF2B323C</color>
-    <color name="text">#FFFFFFFF</color>
-    <color name="text_dim">#FFB4BCC8</color>
-    <color name="accent">#FFFFB300</color>
+    <color name="background">#FFE6EAEF</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="surface_pressed">#FFC3CCD7</color>
+    <color name="text">#FF0B0E12</color>
+    <color name="text_dim">#FF414B58</color>
+    <!-- Amber is too pale to read on white. -->
+    <color name="accent">#FFA84300</color>
+
+    <!-- Dark by day too: the firmware's status bar icons may always be white. -->
+    <color name="system_bar">#FF050608</color>
 </resources>

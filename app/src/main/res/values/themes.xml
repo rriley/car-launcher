@@ -1,13 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Car" parent="@android:style/Theme.Material.NoActionBar">
+    <!-- For the window Android draws before the app runs. It can't know the mode, and dark is
+         the one that doesn't dazzle. CarActivity switches to Theme.Car. -->
+    <style name="Theme.Start" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/system_bar</item>
+        <item name="android:statusBarColor">@color/system_bar</item>
+        <item name="android:navigationBarColor">@color/system_bar</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <style name="Theme.Base" parent="@android:style/Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.Car" parent="Theme.Base">
         <item name="android:windowBackground">@color/background</item>
         <item name="android:colorBackground">@color/background</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_dim</item>
-        <item name="android:statusBarColor">@color/background</item>
-        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:statusBarColor">@color/system_bar</item>
+        <item name="android:navigationBarColor">@color/system_bar</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 

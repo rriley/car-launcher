@@ -1,6 +1,7 @@
 package android.tw.john;
 
 import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import java.util.ArrayList;
@@ -13,6 +14,8 @@ import java.util.List;
  *
  * The volume is reported as message 515, in the head unit's format: level in the first argument,
  * the highest level at the end of the second.
+ *
+ * The headlights: "adb shell setprop debug.carlauncher.night 1" switches them on, 0 off.
  */
 public class TWUtil {
     private static int frequency = 9850;
@@ -37,9 +40,36 @@ public class TWUtil {
         return 0;
     }
 
-    public void start() { }
+    private final Handler clock = new Handler(Looper.getMainLooper());
+    private int night = night();
 
-    public void stop() { }
+    /** The real unit reports a change by itself, so watch for one. */
+    public void start() {
+        if (type == 1) clock.postDelayed(this::watchNight, 200);
+    }
+
+    private void watchNight() {
+        if (night() != night) {
+            night = night();
+            reportNight();
+        }
+        clock.postDelayed(this::watchNight, 200);
+    }
+
+    public void stop() { clock.removeCallbacksAndMessages(null); }
+
+    private static int night() {
+        try {
+            Object value = Class.forName("android.os.SystemProperties")
+                    .getMethod("get", String.class).invoke(null, "debug.carlauncher.night");
+            return "1".equals(value) ? 1 : 0;
+        } catch (ReflectiveOperationException e) {
+            return 0;
+        }
+    }
+
+    /** Brightness 80 by day and 30 by night. */
+    private static void reportNight() { broadcast(516, night(), 0x1E50); }
 
     public void close() { Log.i("FakeRadio", "channel " + type + " closed"); }
 
@@ -57,7 +87,7 @@ public class TWUtil {
         Log.i("FakeRadio", "channel " + type + ": " + what + "," + arg1);
         if (type != 1) return 0;
         if (what == 516 && arg1 != 255) throw new IllegalArgumentException("would set the brightness");
-        if (what == 516) broadcast(516, 0, 0x1E50); // Day, brightness 80 by day and 30 by night.
+        if (what == 516) reportNight();
         if (what == 769) handler.obtainMessage(769, 1, 0).sendToTarget();
         if (what == 515 && arg1 == 255) reportVolume();
         if (what == 1025) {

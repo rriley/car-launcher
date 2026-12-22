@@ -1,7 +1,6 @@
 package info.vsecurity.carlauncher
 
 import android.Manifest
-import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -22,13 +21,14 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
-class HomeActivity : Activity() {
+class HomeActivity : CarActivity() {
     private val app get() = application as LauncherApp
     private lateinit var speedMonitor: SpeedMonitor
     private lateinit var mediaMonitor: MediaMonitor
     private lateinit var volume: VolumeLink
     private var draggingVolume = false
     private val repeats = Handler(Looper.getMainLooper())
+    private val screenMode = Handler(Looper.getMainLooper())
     private var speedStatus = SpeedMonitor.Status.SEARCHING
     private var hasMediaAccess = false
 
@@ -47,7 +47,7 @@ class HomeActivity : Activity() {
         setContentView(R.layout.activity_home)
         logArrival("opened", intent)
         speedMonitor = SpeedMonitor(this, ::showSpeed)
-        mediaMonitor = MediaMonitor(this, ::showMedia)
+        mediaMonitor = MediaMonitor(this, ::nightReported, ::showMedia)
         volume = VolumeLink(app.events::add, ::showVolume)
         setUpVolume()
 
@@ -127,6 +127,7 @@ class HomeActivity : Activity() {
         // Should the finger's release never arrive, the volume must not keep climbing.
         repeats.removeCallbacksAndMessages(null)
         draggingVolume = false
+        screenMode.removeCallbacksAndMessages(null) // The unit is asked again in onStart.
         unregisterReceiver(clockReceiver)
         app.apps.removeListener(appsListener)
         speedMonitor.stop()
@@ -153,6 +154,25 @@ class HomeActivity : Activity() {
         findViewById<TextView>(R.id.clock).text = DateFormat.format(time, now)
         findViewById<TextView>(R.id.date).text =
             DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMMM"), now)
+    }
+
+    // Day or night
+
+    /** Redraws in the other colours once the report has held for a moment, so a flash doesn't. */
+    private fun nightReported(night: Boolean) {
+        screenMode.removeCallbacksAndMessages(null)
+        if (night == drawnForNight) return
+        screenMode.postDelayed({ switchMode(night) }, MODE_SETTLE_MS)
+    }
+
+    private fun switchMode(night: Boolean) {
+        if (draggingVolume) { // Redrawing would take the slider from under the finger.
+            screenMode.postDelayed({ switchMode(night) }, MODE_SETTLE_MS)
+            return
+        }
+        app.night = night
+        app.events.add("screen changes to ${if (night) "night" else "day"}")
+        recreate()
     }
 
     // Tiles
@@ -387,6 +407,7 @@ class HomeActivity : Activity() {
             private set
 
         private const val GRAB_DP = 48
+        private const val MODE_SETTLE_MS = 500L
         private const val FIRST_REPEAT_MS = 450L
         private const val REPEAT_MS = 180L
     }

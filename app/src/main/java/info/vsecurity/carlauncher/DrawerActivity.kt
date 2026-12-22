@@ -1,6 +1,5 @@
 package info.vsecurity.carlauncher
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -10,7 +9,7 @@ import android.widget.GridView
 import android.widget.TextView
 
 /** Every installed app. With [EXTRA_SLOT] it picks the app for a home screen tile instead. */
-class DrawerActivity : Activity() {
+class DrawerActivity : CarActivity() {
     private val app get() = application as LauncherApp
     private val appsListener: () -> Unit = { showApps() }
     private val adapter = AppsAdapter()

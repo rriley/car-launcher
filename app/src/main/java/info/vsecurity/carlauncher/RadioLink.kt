@@ -13,9 +13,13 @@ import java.util.TreeMap
  * Only status queries, seek and "tune to a saved station" are ever sent. Do not add others lightly:
  * 1025,0 for example starts an automatic scan that overwrites every saved station.
  *
- * It also logs the unit's day or night report, to learn whether that follows the headlights.
+ * It also passes on the unit's day or night report, which follows the headlights.
  */
-class RadioLink(private val log: (String) -> Unit, private val onChange: () -> Unit) {
+class RadioLink(
+    private val log: (String) -> Unit,
+    private val onNight: (Boolean) -> Unit,
+    private val onChange: () -> Unit,
+) {
     var tuner = TunerState()
         private set
 
@@ -32,7 +36,10 @@ class RadioLink(private val log: (String) -> Unit, private val onChange: () -> U
         override fun handleMessage(msg: Message) {
             if (link == null) return
             if (seen.size < 60) seen["${msg.what}/${msg.arg1 and 0xFF}"] = "${msg.arg1},${msg.arg2}"
-            if (msg.what == NIGHT) logNight("${msg.arg1},${msg.arg2}")
+            if (msg.what == NIGHT) {
+                logNight("${msg.arg1},${msg.arg2}")
+                onNight(msg.arg1 == 1)
+            }
             val next = tuner.after(msg.what, msg.arg1, msg.arg2, msg.obj as? String)
             if (next != tuner) {
                 tuner = next

@@ -17,7 +17,12 @@ import info.vsecurity.carlauncher.NowPlaying.Choice
 import info.vsecurity.carlauncher.NowPlaying.Target
 
 /** Follows whatever is playing, and controls it. */
-class MediaMonitor(private val context: Context, private val onChange: (State) -> Unit) {
+class MediaMonitor(
+    private val context: Context,
+    /** The head unit's day or night report. It arrives over the radio's link. */
+    onNight: (Boolean) -> Unit,
+    private val onChange: (State) -> Unit,
+) {
     data class State(
         val hasAccess: Boolean,
         val source: String? = null,
@@ -35,7 +40,7 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
     private val handler = Handler(Looper.getMainLooper())
     private var controllers = emptyList<MediaController>()
     private val app = context.applicationContext as LauncherApp
-    private val radio: RadioLink = RadioLink(app.events::add) { publish() }
+    private val radio: RadioLink = RadioLink(app.events::add, onNight) { publish() }
 
     private val sessionsListener =
         MediaSessionManager.OnActiveSessionsChangedListener { setControllers(it.orEmpty()) }
