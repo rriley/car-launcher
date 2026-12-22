@@ -56,6 +56,8 @@ public class TWUtil {
     public int write(int what, int arg1) {
         Log.i("FakeRadio", "channel " + type + ": " + what + "," + arg1);
         if (type != 1) return 0;
+        if (what == 516 && arg1 != 255) throw new IllegalArgumentException("would set the brightness");
+        if (what == 516) broadcast(516, 0, 0x1E50); // Day, brightness 80 by day and 30 by night.
         if (what == 769) handler.obtainMessage(769, 1, 0).sendToTarget();
         if (what == 515 && arg1 == 255) reportVolume();
         if (what == 1025) {

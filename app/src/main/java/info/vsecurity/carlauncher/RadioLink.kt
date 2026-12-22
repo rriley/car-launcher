@@ -12,8 +12,10 @@ import java.util.TreeMap
  *
  * Only status queries, seek and "tune to a saved station" are ever sent. Do not add others lightly:
  * 1025,0 for example starts an automatic scan that overwrites every saved station.
+ *
+ * It also logs the unit's day or night report, to learn whether that follows the headlights.
  */
-class RadioLink(private val onChange: () -> Unit) {
+class RadioLink(private val log: (String) -> Unit, private val onChange: () -> Unit) {
     var tuner = TunerState()
         private set
 
@@ -22,11 +24,15 @@ class RadioLink(private val onChange: () -> Unit) {
         private set
     private val seen = TreeMap<String, String>()
 
+    /** The last day or night report. Kept while closed, so only a change is logged. */
+    private var nightReport: String? = null
+
     private var link: Any? = null
     private val handler = object : Handler(Looper.getMainLooper()) {
         override fun handleMessage(msg: Message) {
             if (link == null) return
             if (seen.size < 60) seen["${msg.what}/${msg.arg1 and 0xFF}"] = "${msg.arg1},${msg.arg2}"
+            if (msg.what == NIGHT) logNight("${msg.arg1},${msg.arg2}")
             val next = tuner.after(msg.what, msg.arg1, msg.arg2, msg.obj as? String)
             if (next != tuner) {
                 tuner = next
@@ -48,7 +54,7 @@ class RadioLink(private val onChange: () -> Unit) {
             type.getMethod("start").invoke(util)
             type.getMethod("addHandler", String::class.java, Handler::class.java)
                 .invoke(util, TAG, handler)
-            for (message in listOf(TunerState.FOCUS, TunerState.TUNER, TunerState.RDS)) {
+            for (message in listOf(TunerState.FOCUS, TunerState.TUNER, TunerState.RDS, NIGHT)) {
                 send(message, QUERY)
             }
         } catch (_: ClassNotFoundException) {
@@ -86,6 +92,12 @@ class RadioLink(private val onChange: () -> Unit) {
         return command(TunerState.PRESET, index, band)
     }
 
+    private fun logNight(report: String) {
+        if (report == nightReport) return
+        nightReport = report
+        log("night mode report: $report")
+    }
+
     private fun command(vararg values: Int): String = try {
         "sent ${values.joinToString(",")} to the radio (write returned ${send(*values)})"
     } catch (e: Throwable) {
@@ -103,7 +115,12 @@ class RadioLink(private val onChange: () -> Unit) {
     private companion object {
         const val TAG = "carlauncher"
         const val QUERY = 255
+        /**
+         * Argument 1 is 1 in night mode; argument 2 holds the day and the night brightness. Only
+         * ever query it: any other first argument sets the screen's brightness.
+         */
+        const val NIGHT = 516
         /** 40448 is the head unit's audio source; it is only logged so far. */
-        val MESSAGES = shortArrayOf(769, 1025, 1026, 1028, 1029, 40448.toShort())
+        val MESSAGES = shortArrayOf(769, 1025, 1026, 1028, 1029, NIGHT.toShort(), 40448.toShort())
     }
 }

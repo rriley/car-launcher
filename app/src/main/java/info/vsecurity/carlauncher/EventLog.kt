@@ -10,7 +10,7 @@ import java.util.Locale
 /**
  * The last few system events, for the diagnostics export. It survives restarts.
  *
- * On in 0.5.0, to see whether the car takes the new volume, mute and preset commands. Set
+ * On since 0.5.0, to see whether the car takes the new volume, mute and preset commands. Set
  * [ENABLED] to false once it does; the calls to [add] can all stay in place.
  */
 class EventLog(context: Context) {

@@ -34,7 +34,8 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
     private val component = ComponentName(context, MediaListenerService::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private var controllers = emptyList<MediaController>()
-    private val radio: RadioLink = RadioLink { publish() }
+    private val app = context.applicationContext as LauncherApp
+    private val radio: RadioLink = RadioLink(app.events::add) { publish() }
 
     private val sessionsListener =
         MediaSessionManager.OnActiveSessionsChangedListener { setControllers(it.orEmpty()) }
@@ -52,7 +53,6 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
         }
     }
     private val publishLater = Runnable { publish() }
-    private val app = context.applicationContext as LauncherApp
     private val mirroringListener: () -> Unit = { publish() }
 
     private fun hasAccess() = context.getSystemService(NotificationManager::class.java)

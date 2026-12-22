@@ -38,13 +38,16 @@ stock apps, the Android version and the screen density.
   it loud. Tap the number to mute, and again to unmute.
 - Radio: the skip buttons go through your saved stations. Hold one to search for the next station.
 
-## Check in 0.5.0 (parked, starting at a low volume)
+## Check in 0.5.1 (parked, starting at a low volume)
 The volume, mute and saved-station commands are new and have not been tried in the car yet.
 1. Drag the volume knob. Does the sound follow?
 2. Tap the number to mute and unmute. Then mute, and drag the knob: does the sound come back?
 3. With the radio on, tap skip a few times, then hold it once.
 4. Open the Radio app and check that all your saved stations are still there.
-5. Go back to the Car Launcher home screen, then save the list (see "Bring back the app list").
+5. Go back to the Car Launcher home screen. With the headlights off wait a few seconds, switch them
+   on, wait again, and switch them off. Nothing will change on the screen: this only records whether
+   the unit notices the headlights, for a possible light daytime screen.
+6. Save the list (see "Bring back the app list").
 
 ## Building an update
     ./gradlew testDebugUnitTest assembleRelease
