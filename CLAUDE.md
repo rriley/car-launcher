@@ -140,9 +140,9 @@ with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the re
 
 ## Build and test
 
-- Build: `./gradlew testDebugUnitTest assembleDebug assembleRelease lintRelease`. If it fails because
-  `jlink` does not exist, Gradle has picked a Java runtime without it, such as the one in VS Code's
-  Java extension; point it at a full JDK.
+- Build: `./gradlew testDebugUnitTest assembleDebug assembleRelease lintRelease`. Gradle itself runs
+  on Java 21, set in `gradle/gradle-daemon-jvm.properties`. Don't raise that to 25: Gradle may then
+  share the daemon of VS Code's Java extension, whose Java 25 has no `jlink`, and the build fails.
 - The release APK is R8-minified and signed with `~/.android/debug.keystore`. The key must stay the
   same, or updates won't install.
 - minSdk is 28 and targetSdk 31. The only dependency is junit, for tests; keep it that way.

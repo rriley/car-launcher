@@ -17,7 +17,7 @@ at a low volume.
 
 ## Build the APK
 
-You need the Android SDK and a full JDK.
+You need the Android SDK and Java. Gradle runs on JDK 21, and downloads it if you don't have it.
 
     ./gradlew testDebugUnitTest assembleRelease
 
