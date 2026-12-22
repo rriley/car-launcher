@@ -21,8 +21,8 @@ and the screen changes colours with the headlights.
 
 ## Will it work on my unit?
 
-It has been tested on one unit only: a TopWay "T13" (Allwinner A133, Android 10, 1280×720). Units whose
-stock apps have package names starting with `com.tw.` are the most likely to work.
+It has been tested on one unit only: a TopWay "T13" (Allwinner A133, Android 10, 1280×720) in a 2008
+Toyota Land Cruiser Prado. Units whose stock apps have package names starting with `com.tw.` are the most likely to work.
 
 On other units with Android 9 or later, the clock, speed, tiles and media controls should still work,
 but the volume bar, the radio on the card and the day colours need TopWay firmware.
@@ -42,13 +42,29 @@ On these units, a separate controller (the MCU) handles the volume, the radio an
 and Android's normal APIs can't control them. The launcher talks to it through a class in the firmware,
 `android.tw.john.TWUtil`.
 
-That interface isn't publicly documented as far as I know, so it was worked out by reading the stock
-apps and testing in a car. [CLAUDE.md](CLAUDE.md) has the message numbers, the commands that must never
+There seems to be no official documentation for that interface. What the launcher uses was worked out
+from other people's radio apps (see Credits), from reading the stock apps, and by testing in a car.
+[CLAUDE.md](CLAUDE.md) has the message numbers, the commands that must never
 be sent, and a map of the code. It is written for AI coding agents, but is just as useful to people.
 Debug builds include a fake MCU, so most of the app can be tried on an emulator.
+
+## Credits
+
+These projects showed how to talk to TopWay units:
+
+- [tw-radio](https://github.com/dani860/tw-radio) by dani860
+- [Radio-MST768](https://github.com/dipcore/Radio-MST768) by dipcore
+- [CarRadio](https://github.com/ivvlev/CarRadio) by ivvlev
+- [CarRadio](https://github.com/nikhil914/CarRadio) by nikhil914
+- [TheCarLauncher](https://github.com/LazarC11/TheCarLauncher) by LazarC11, for Android Auto on these units
 
 ## Disclaimer
 
 This is an unofficial hobby project, with no connection to TopWay or any other manufacturer. It sends
 undocumented commands to the head unit, so use it at your own risk. Set it up while parked. The speed
 comes from GPS and does not replace the car's speedometer.
+
+## Licence
+
+Car Launcher is free software under the [GNU General Public License, version 3](LICENSE). It comes
+with no warranty.

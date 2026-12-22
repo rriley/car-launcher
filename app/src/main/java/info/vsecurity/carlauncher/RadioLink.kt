@@ -8,7 +8,7 @@ import java.util.TreeMap
 /**
  * The built-in radio on TopWay head units, through their system class android.tw.john.TWUtil.
  * The class only exists in that firmware, so it is reached by reflection and [open] does nothing
- * elsewhere. Message numbers are those used by the open-source TopWay radio apps.
+ * elsewhere. Message numbers are those used by the TopWay radio apps credited in README.md.
  *
  * Only status queries, seek and "tune to a saved station" are ever sent. Do not add others lightly:
  * 1025,0 for example starts an automatic scan that overwrites every saved station.

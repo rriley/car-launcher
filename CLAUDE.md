@@ -110,7 +110,9 @@ later. The cause is not confirmed, and this has been left alone on purpose. What
 
 ### Reading the stock APKs
 
-`stock/` holds the stock APKs these facts came from: com.tw.service, com.tw.bt, com.tw.eq,
+These facts came from the unit's stock APKs. They belong to their makers, so they are not in the repo:
+"Save stock apps" in "List my apps" copies them from a unit, and `stock/` is git-ignored for keeping
+them locally. **Never commit them.** The useful ones are com.tw.service, com.tw.bt, com.tw.eq,
 com.tw.core, com.tw.coreservice, com.dofun.carsetting, and SystemUI (volume and status bar). Read them
 with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the repo.
 
