@@ -22,7 +22,6 @@ boot; press Home if it stays. You can also open it from All apps > List my apps,
 ## Bring back the app list
 Save one file while the radio is playing and one while Android Auto music is playing. Go to the
 Car Launcher home screen first each time: the radio is only checked while that is showing.
-The file also lists what happened the last few times the car started.
 All apps > List my apps > **Save to Downloads**. Copy the `car-launcher-….txt` file from Download
 to the USB stick with the file manager, or photograph the screen. It gives the real names of the
 stock apps, the Android version and the screen density.
@@ -36,17 +35,8 @@ stock apps, the Android version and the screen density.
 - Volume: the bar at the top shows the head unit's volume. Drag the round knob, or press − and +,
   which repeat while held. Tapping elsewhere on the bar does nothing, so a stray touch can't make
   it loud. Tap the number to mute, and again to unmute.
+- Screen: light by day, and dark while the headlights are on.
 - Radio: the skip buttons go through your saved stations. Hold one to search for the next station.
-
-## Check in 0.5.2 (parked)
-The screen is now light by day and dark when the headlights are on. Stay on the Car Launcher home
-screen for this.
-1. With the headlights off, the screen should be light. Is it easy to read in the sun?
-2. Switch the headlights on: it should turn dark after about a second. Switch them off: light again.
-3. Flash the high beams: nothing should change.
-4. Open Android Auto, switch the headlights on, and press Home. The screen may be light for a moment
-   before it turns dark.
-5. Save the list (see "Bring back the app list").
 
 ## Building an update
     ./gradlew testDebugUnitTest assembleRelease

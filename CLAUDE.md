@@ -59,7 +59,7 @@ so the launcher reaches it by reflection: `TWUtil(channel)`, `open(short[] ids[,
   brightness in the next. Query with 516,255. **Never send 516,0,n or 516,1,n**: they set the
   brightness. In the car (22 Dec 2026) it went 0, 1, 0 within 9 s during the headlight test, without
   being asked again, so since 0.5.2 it chooses between the light day
-  screen and the dark night one. Both brightnesses were 10.
+  screen and the dark night one. the owner saw that work in the car (22 Dec 2026). Both brightnesses were 10.
 - **Android Auto (Tlink5):**
   - Its MediaSession has no metadata, but media keys sent to its session work.
   - It broadcasts the action `com.zjinnova.zlink` with an extra `status`: MAIN_AUDIO_START/STOP,
@@ -92,9 +92,8 @@ so the launcher reaches it by reflection: `TWUtil(channel)`, `open(short[] ids[,
 - `RadioLink`/`TunerState`, `BluetoothLink` and `VolumeLink`/`VolumeState` are the TWUtil wrappers.
 - `Tiles`/`TileMatcher` assign tiles. `SpeedMonitor`/`SpeedFilter` handle GPS speed.
 - `DiagnosticsActivity` is the export, and `EventLog` keeps the last 150 events for it. The
-  event log is **on since 0.5.0** (`EventLog.ENABLED`) because the day and night
-  screens (0.5.2) are untested in the car; every radio and volume command is confirmed. Switch it
-  off again after that, leaving the calls in place. **When adding behaviour that can only be tested in the
+  event log is **off since 0.5.3** (`EventLog.ENABLED`), because everything it was watching is
+  confirmed; the calls stay in place. **When adding behaviour that can only be tested in the
   car, set it to true and log to EventLog, or add a diagnostics
   row**, because the export is the only feedback channel.
 - `app/src/debug/java/android/tw/john/TWUtil.java` is a fake MCU for debug builds. It provides

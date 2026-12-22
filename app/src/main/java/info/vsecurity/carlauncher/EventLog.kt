@@ -10,8 +10,8 @@ import java.util.Locale
 /**
  * The last few system events, for the diagnostics export. It survives restarts.
  *
- * On since 0.5.0, now to see whether the screen follows the headlights (0.5.2). Set [ENABLED] to
- * false once it does; the calls to [add] can all stay in place.
+ * Off since 0.5.3, as everything it was watching works in the car. Set [ENABLED] to true to test
+ * something new there; the calls to [add] all stay in place.
  */
 class EventLog(context: Context) {
     private val prefs = context.getSharedPreferences("events", Context.MODE_PRIVATE)
@@ -37,7 +37,7 @@ class EventLog(context: Context) {
         if (ENABLED) prefs.getString(KEY, null)?.split("\n").orEmpty() else emptyList()
 
     companion object {
-        const val ENABLED = true
+        const val ENABLED = false
 
         private const val KEY = "lines"
         private const val MAX_LINES = 150
