@@ -22,6 +22,20 @@ class VolumeStateTest {
     }
 
     @Test
+    fun stepsWithinTheRange() {
+        assertEquals(6, VolumeState(5, 40).stepped(up = true))
+        assertEquals(4, VolumeState(5, 40).stepped(up = false))
+        assertEquals(null, VolumeState(40, 40).stepped(up = true))
+        assertEquals(null, VolumeState(0, 40).stepped(up = false))
+        assertEquals(null, VolumeState().stepped(up = true))
+    }
+
+    @Test
+    fun aStepUnmutesEvenAtTheEnd() {
+        assertEquals(40, VolumeState(40, 40, muted = true).stepped(up = true))
+    }
+
+    @Test
     fun ignoresOtherMessages() {
         val state = VolumeState(5, 40)
         assertEquals(state, state.after(514, 6, 0))

@@ -107,7 +107,10 @@ public class TWUtil {
             return 0;
         }
         if (what == 515) {
-            if (arg1 == 1) volume = arg2;
+            if (arg1 == 1) { // Unmutes too, as in the car.
+                volume = arg2;
+                muted = 0;
+            }
             if (arg1 == 0) muted = arg2 == 1 ? 0x80000000 : 0;
             reportVolume();
             return 0;

@@ -11,9 +11,10 @@ import android.os.Message
  * - the level comes in message 515 (see [VolumeState]), and 515,255 asks for it, as the stock
  *   status bar does;
  * - 515,1,level sets the level and 515,0,1 or 515,0,0 mutes or unmutes, as the slider and the mute
- *   button of the stock service's own volume window do, on channel 16;
- * - one step is the MCU's virtual volume key, message 513, argument 1, then 1 for up or 2 for
- *   down, also on channel 16, as the stock service sends for "volumeup" and "volumedown".
+ *   button of the stock service's own volume window do, on channel 16. Setting a level unmutes;
+ * - the MCU's virtual volume keys, message 513, argument 1, then 1 for up or 2 for down, also on
+ *   channel 16, work too, but make the stock volume window pop up. They are only the fallback for
+ *   when the level is unknown.
  */
 class VolumeLink(private val log: (String) -> Unit, private val onChange: () -> Unit) {
     var state = VolumeState()
@@ -21,6 +22,9 @@ class VolumeLink(private val log: (String) -> Unit, private val onChange: () -> 
 
     /** Set after a change, so the level the MCU answers with gets logged. */
     private var awaitingReport = false
+
+    /** The level last set, until the MCU is asked again: reports of earlier steps may still come. */
+    private var wanted: Int? = null
     private var status = "not opened"
     private var listener: Any? = null
     private var keys: Any? = null
@@ -70,6 +74,7 @@ class VolumeLink(private val log: (String) -> Unit, private val onChange: () -> 
     fun close() {
         handler.removeCallbacksAndMessages(null)
         awaitingReport = false
+        wanted = null
         closeKeys()
         val util = listener ?: return
         listener = null
@@ -84,16 +89,22 @@ class VolumeLink(private val log: (String) -> Unit, private val onChange: () -> 
 
     /** One step, from the − and + buttons. */
     fun step(up: Boolean) {
-        write(KEY_MESSAGE, 1, if (up) KEY_UP else KEY_DOWN)
+        if (state.level == null) {
+            write(KEY_MESSAGE, 1, if (up) KEY_UP else KEY_DOWN)
+            return
+        }
+        setLevel(state.copy(level = wanted ?: state.level).stepped(up) ?: return)
+        onChange()
     }
 
-    /** Sets the level at once, from the slider. */
+    /** Sets the level at once. The slider shows it by itself, so this does not call [onChange]. */
     fun setLevel(level: Int) {
         if (state.level == null) return
         val goal = level.coerceIn(0, state.max)
         if (!write(VolumeState.MESSAGE, VolumeState.SET_LEVEL, goal)) return
         // Shown straight away; the MCU's own answer replaces it.
-        state = state.copy(level = goal)
+        state = state.copy(level = goal, muted = false)
+        wanted = goal
         querySoon()
     }
 
@@ -113,6 +124,7 @@ class VolumeLink(private val log: (String) -> Unit, private val onChange: () -> 
 
     /** Asks the MCU for the volume. The first time is on opening, the others follow a change. */
     private fun query() {
+        wanted = null
         val util = listener ?: return
         try {
             util.javaClass.getMethod("write", Int::class.java, Int::class.java)

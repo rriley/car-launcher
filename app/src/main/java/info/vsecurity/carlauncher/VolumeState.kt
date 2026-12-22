@@ -16,6 +16,13 @@ data class VolumeState(val level: Int? = null, val max: Int = DEFAULT_MAX, val m
         )
     }
 
+    /** The level one step up or down, or null when there is nothing to change. */
+    fun stepped(up: Boolean): Int? {
+        val goal = ((level ?: return null) + if (up) 1 else -1).coerceIn(0, max)
+        // While muted even the same level is worth sending, because setting one unmutes.
+        return goal.takeIf { it != level || muted }
+    }
+
     companion object {
         const val MESSAGE = 515
         /** Sent as message 515's argument, asks the MCU to report the volume. */

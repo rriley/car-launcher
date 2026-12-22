@@ -50,7 +50,9 @@ so the launcher reaches it by reflection: `TWUtil(channel)`, `open(short[] ids[,
     so AudioManager is useless here.
   - Message 515 reports it: arg1 holds the level in its low byte plus a mute flag in the top bit,
     and the low byte of arg2 is the max (40). Write 515,255 to query it.
-  - One step: the virtual keys 513,1,1 (up) or 513,1,2 (down) on channel 16. Proven in the car.
+  - One step: the virtual keys 513,1,1 (up) or 513,1,2 (down) on channel 16. Proven in the car,
+    but the firmware's own volume overlay pops up with them, and not with 515,1,level. So since
+    0.5.5 the buttons set the level, and the keys are only used while the level is unknown.
   - Set the level: 515,1,level. Mute: 515,0,1, unmute: 515,0,0. Both on channel 16, as
     com.tw.service's own volume window sends them (classes `Va`, `Ua`, `Ta`). Proven in the car
     (22 Dec 2026). Setting a level while muted also unmutes.
