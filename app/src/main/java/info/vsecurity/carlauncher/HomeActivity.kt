@@ -20,6 +20,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
 class HomeActivity : Activity() {
     private val app get() = application as LauncherApp
@@ -27,6 +28,7 @@ class HomeActivity : Activity() {
     private lateinit var mediaMonitor: MediaMonitor
     private lateinit var volume: VolumeLink
     private var draggingVolume = false
+    private val repeats = Handler(Looper.getMainLooper())
     private var speedStatus = SpeedMonitor.Status.SEARCHING
     private var hasMediaAccess = false
 
@@ -46,7 +48,7 @@ class HomeActivity : Activity() {
         logArrival("opened", intent)
         speedMonitor = SpeedMonitor(this, ::showSpeed)
         mediaMonitor = MediaMonitor(this, ::showMedia)
-        volume = VolumeLink(::showVolume)
+        volume = VolumeLink(app.events::add, ::showVolume)
         setUpVolume()
 
         for ((slot, id) in tileViews) {
@@ -66,6 +68,9 @@ class HomeActivity : Activity() {
         findViewById<View>(R.id.media_previous).setOnClickListener { mediaMonitor.previous() }
         findViewById<View>(R.id.media_play).setOnClickListener { mediaMonitor.playPause() }
         findViewById<View>(R.id.media_next).setOnClickListener { mediaMonitor.next() }
+        // On the radio a tap goes through the saved stations and a long press seeks.
+        findViewById<View>(R.id.media_previous).setOnLongClickListener { mediaMonitor.seek(up = false) }
+        findViewById<View>(R.id.media_next).setOnLongClickListener { mediaMonitor.seek(up = true) }
         findViewById<View>(R.id.media_info).setOnClickListener {
             if (!hasMediaAccess) openNotificationAccess()
         }
@@ -119,6 +124,9 @@ class HomeActivity : Activity() {
 
     override fun onStop() {
         visible = false
+        // Should the finger's release never arrive, the volume must not keep climbing.
+        repeats.removeCallbacksAndMessages(null)
+        draggingVolume = false
         unregisterReceiver(clockReceiver)
         app.apps.removeListener(appsListener)
         speedMonitor.stop()
@@ -188,10 +196,13 @@ class HomeActivity : Activity() {
     private fun setUpVolume() {
         repeatWhileHeld(findViewById(R.id.volume_down)) { volume.step(up = false) }
         repeatWhileHeld(findViewById(R.id.volume_up)) { volume.step(up = true) }
+        findViewById<View>(R.id.volume_level).setOnClickListener { volume.toggleMute() }
+        dragByThumbOnly(findViewById(R.id.volume_slider))
         findViewById<SeekBar>(R.id.volume_slider).setOnSeekBarChangeListener(
             object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
                     if (fromUser && volume.state.level != null) {
+                        volume.setLevel(progress)
                         findViewById<TextView>(R.id.volume_level).text = progress.toString()
                     }
                 }
@@ -202,7 +213,7 @@ class HomeActivity : Activity() {
 
                 override fun onStopTrackingTouch(bar: SeekBar) {
                     draggingVolume = false
-                    volume.moveTo(bar.progress)
+                    app.events.add("slider released at ${bar.progress}: ${volume.describe()}")
                     showVolume()
                 }
             },
@@ -226,14 +237,37 @@ class HomeActivity : Activity() {
         }
     }
 
+    /**
+     * Lets the slider be dragged by its thumb only: the volume changes at once, so a stray touch at
+     * the loud end must not count. The thumb stays under the finger just where it was grabbed.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun dragByThumbOnly(slider: SeekBar) {
+        val reach = GRAB_DP * resources.displayMetrics.density
+        var shift = 0f
+        slider.setOnTouchListener { view, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                val thumb = slider.paddingLeft - slider.thumbOffset + slider.thumb.bounds.exactCenterX()
+                shift = thumb - event.x
+                // Taking the touch here keeps the slider from seeing the rest of it.
+                if (abs(shift) > reach) return@setOnTouchListener true
+                draggingVolume = true
+            }
+            if (draggingVolume) {
+                event.offsetLocation(shift, 0f)
+                view.onTouchEvent(event)
+            }
+            true
+        }
+    }
+
     /** Runs [action] on press, then again and again while the button stays down. */
     @SuppressLint("ClickableViewAccessibility")
     private fun repeatWhileHeld(button: View, action: () -> Unit) {
-        val handler = Handler(Looper.getMainLooper())
         val repeat = object : Runnable {
             override fun run() {
                 action()
-                handler.postDelayed(this, REPEAT_MS)
+                repeats.postDelayed(this, REPEAT_MS)
             }
         }
         button.setOnTouchListener { view, event ->
@@ -241,11 +275,11 @@ class HomeActivity : Activity() {
                 MotionEvent.ACTION_DOWN -> {
                     view.isPressed = true
                     action()
-                    handler.postDelayed(repeat, FIRST_REPEAT_MS)
+                    repeats.postDelayed(repeat, FIRST_REPEAT_MS)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     view.isPressed = false
-                    handler.removeCallbacks(repeat)
+                    repeats.removeCallbacks(repeat)
                 }
             }
             true
@@ -352,6 +386,7 @@ class HomeActivity : Activity() {
         var visible = false
             private set
 
+        private const val GRAB_DP = 48
         private const val FIRST_REPEAT_MS = 450L
         private const val REPEAT_MS = 180L
     }

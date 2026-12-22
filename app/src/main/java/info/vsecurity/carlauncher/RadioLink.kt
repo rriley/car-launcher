@@ -10,8 +10,8 @@ import java.util.TreeMap
  * The class only exists in that firmware, so it is reached by reflection and [open] does nothing
  * elsewhere. Message numbers are those used by the open-source TopWay radio apps.
  *
- * Only status queries and seek are ever sent. Do not add others lightly: 1025,0 for example
- * starts an automatic scan that overwrites every saved station.
+ * Only status queries, seek and "tune to a saved station" are ever sent. Do not add others lightly:
+ * 1025,0 for example starts an automatic scan that overwrites every saved station.
  */
 class RadioLink(private val onChange: () -> Unit) {
     var tuner = TunerState()
@@ -72,18 +72,32 @@ class RadioLink(private val onChange: () -> Unit) {
         }
     }
 
-    fun seek(up: Boolean) = try {
-        send(TunerState.TUNER, 1, if (up) 0 else 1)
-    } catch (e: Throwable) {
-        status = "seek failed: ${e.cause ?: e}"
+    /** Searches for the next station with a signal. Returns what happened, for the event log. */
+    fun seek(up: Boolean) = command(TunerState.TUNER, 1, if (up) 0 else 1)
+
+    /**
+     * Tunes to the next saved station, or seeks when none is known. The command is the one the
+     * stock radio code (inside com.tw.bt) sends for its next and previous buttons.
+     */
+    fun preset(up: Boolean): String {
+        val index = tuner.presetAfter(up)
+        val band = tuner.band
+        if (index == null || band == null) return seek(up)
+        return command(TunerState.PRESET, index, band)
     }
 
-    fun describe() = "$status; on: ${tuner.on}; messages: $seen"
+    private fun command(vararg values: Int): String = try {
+        "sent ${values.joinToString(",")} to the radio (write returned ${send(*values)})"
+    } catch (e: Throwable) {
+        "radio command ${values.joinToString(",")} failed: ${e.cause ?: e}".also { status = it }
+    }
 
-    private fun send(vararg values: Int) {
-        val util = link ?: return
+    fun describe() = "$status; on: ${tuner.on}; band: ${tuner.band}; preset: ${tuner.preset}; messages: $seen"
+
+    private fun send(vararg values: Int): Any? {
+        val util = link ?: return "nothing, not open"
         val types = Array<Class<*>>(values.size) { Int::class.java }
-        util.javaClass.getMethod("write", *types).invoke(util, *values.toTypedArray())
+        return util.javaClass.getMethod("write", *types).invoke(util, *values.toTypedArray())
     }
 
     private companion object {

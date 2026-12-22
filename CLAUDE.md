@@ -34,6 +34,13 @@ so the launcher reaches it by reflection: `TWUtil(channel)`, `open(short[] ids[,
   - Queries: 769,255 / 1025,255 / 1028,255. 769 a1==1 means the radio is on. 1025 a1=2 gives the
     frequency in arg2 and the station name in obj. 1028 carries the RDS name.
   - Seek: 1025,1,0 (up) and 1025,1,1 (down).
+  - Reports: 1025 with a1=1 is the band (0 and 1 FM, 2 AM), with a1=4 the tuned preset's index, and
+    with a1=0 flags, where 0x80 means it is storing stations. 1026 is a preset: the low byte of
+    arg1 is the index (0-17), arg2 the frequency, 0 for an empty place.
+  - Tune to a preset: 1026,index,band. **Not confirmed in the car yet (0.5.0).** Send no other
+    form of 1026.
+  - The stock radio code is inside com.tw.bt (class `b.b.a.b.j.b.g`); `next()` and `ke()` are its
+    next and previous preset.
   - **Never send 1025,0**: it auto-stores stations and erases the presets.
 - **Bluetooth music (channel 8):** `open(ids, 115200)`, then write 20,0 (play/pause), 20,2 (next)
   or 20,3 (previous). com.tw.bt ignores Android media keys, and leaks MediaSessions, one of which
@@ -43,8 +50,10 @@ so the launcher reaches it by reflection: `TWUtil(channel)`, `open(short[] ids[,
     so AudioManager is useless here.
   - Message 515 reports it: arg1 holds the level in its low byte plus a mute flag in the top bit,
     and the low byte of arg2 is the max (40). Write 515,255 to query it.
-  - To change it, send the virtual keys 513,1,1 (up) or 513,1,2 (down) on channel 16. There is
-    no absolute "set level" command.
+  - One step: the virtual keys 513,1,1 (up) or 513,1,2 (down) on channel 16. Proven in the car.
+  - Set the level: 515,1,level. Mute: 515,0,1, unmute: 515,0,0. Both on channel 16, as
+    com.tw.service's own volume window sends them (classes `Va`, `Ua`, `Ta`). **Not confirmed in
+    the car yet (0.5.0)**, nor whether setting a level unmutes.
 - **Android Auto (Tlink5):**
   - Its MediaSession has no metadata, but media keys sent to its session work.
   - It broadcasts the action `com.zjinnova.zlink` with an extra `status`: MAIN_AUDIO_START/STOP,
@@ -72,12 +81,14 @@ so the launcher reaches it by reflection: `TWUtil(channel)`, `open(short[] ids[,
 - `RadioLink`/`TunerState`, `BluetoothLink` and `VolumeLink`/`VolumeState` are the TWUtil wrappers.
 - `Tiles`/`TileMatcher` assign tiles. `SpeedMonitor`/`SpeedFilter` handle GPS speed.
 - `DiagnosticsActivity` is the export, and `EventLog` keeps the last 150 events for it. The
-  event log is **switched off** (`EventLog.ENABLED = false`) because the launcher is working;
-  the calls to it are still in place. **When adding behaviour that can only be tested in the
+  event log is **on in 0.5.0** (`EventLog.ENABLED`) to see whether the car takes the new volume,
+  mute and preset commands. Switch it off again once they are confirmed, leaving the calls in
+  place. **When adding behaviour that can only be tested in the
   car, set it to true and log to EventLog, or add a diagnostics
   row**, because the export is the only feedback channel.
 - `app/src/debug/java/android/tw/john/TWUtil.java` is a fake MCU for debug builds. It provides
-  the radio (98.5 FM "Car FM") and the volume (message 515), and logs to tag `FakeRadio`.
+  the radio (98.5 FM "Car FM", four presets) and the volume (message 515), and logs to tag
+  `FakeRadio`. It throws on a command we should never send.
   Release builds use the firmware's class.
 
 ## Build, test, deliver

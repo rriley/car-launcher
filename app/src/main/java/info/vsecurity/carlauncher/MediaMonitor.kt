@@ -88,14 +88,23 @@ class MediaMonitor(private val context: Context, private val onChange: (State) -
     }
 
     fun previous() {
-        if (choose() == Choice.Radio) return radio.seek(up = false)
+        if (choose() == Choice.Radio) return logRadio(radio.preset(up = false))
         control(KeyEvent.KEYCODE_MEDIA_PREVIOUS, BluetoothLink.Button.PREVIOUS) { it.skipToPrevious() }
     }
 
     fun next() {
-        if (choose() == Choice.Radio) return radio.seek(up = true)
+        if (choose() == Choice.Radio) return logRadio(radio.preset(up = true))
         control(KeyEvent.KEYCODE_MEDIA_NEXT, BluetoothLink.Button.NEXT) { it.skipToNext() }
     }
+
+    /** Seeks when the card shows the radio. Returns false, doing nothing, for anything else. */
+    fun seek(up: Boolean): Boolean {
+        if (choose() != Choice.Radio) return false
+        logRadio(radio.seek(up))
+        return true
+    }
+
+    private fun logRadio(result: String) = app.events.add("button: $result")
 
     fun playPause() {
         val choice = choose()

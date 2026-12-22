@@ -20,6 +20,10 @@ data class VolumeState(val level: Int? = null, val max: Int = DEFAULT_MAX, val m
         const val MESSAGE = 515
         /** Sent as message 515's argument, asks the MCU to report the volume. */
         const val QUERY = 255
+
+        /** Message 515's first argument when changing something; the second is the new value. */
+        const val SET_MUTE = 0
+        const val SET_LEVEL = 1
         const val DEFAULT_MAX = 40
         private const val MUTED = Int.MIN_VALUE // The top bit.
     }

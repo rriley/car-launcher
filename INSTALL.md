@@ -33,8 +33,18 @@ stock apps, the Android version and the screen density.
 - Do song info and the buttons work with Android Auto, Bluetooth and the Radio? Some stock apps do not
   share song info with Android, and then the card cannot show it.
 - After switching the car off and on, does Car Launcher come back?
-- Volume: the bar at the top shows the head unit's volume. Drag it, or press − and +, which
-  repeat while held. It shows "Mute" while the sound is muted.
+- Volume: the bar at the top shows the head unit's volume. Drag the white knob, or press − and +,
+  which repeat while held. Tapping elsewhere on the bar does nothing, so a stray touch can't make
+  it loud. Tap the number to mute, and again to unmute.
+- Radio: the skip buttons go through your saved stations. Hold one to search for the next station.
+
+## Check in 0.5.0 (parked, starting at a low volume)
+The volume, mute and saved-station commands are new and have not been tried in the car yet.
+1. Drag the volume knob. Does the sound follow?
+2. Tap the number to mute and unmute. Then mute, and drag the knob: does the sound come back?
+3. With the radio on, tap skip a few times, then hold it once.
+4. Open the Radio app and check that all your saved stations are still there.
+5. Go back to the Car Launcher home screen, then save the list (see "Bring back the app list").
 
 ## Building an update
     ./gradlew testDebugUnitTest assembleRelease

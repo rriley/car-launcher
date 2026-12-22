@@ -37,8 +37,10 @@
 
         <TextView
             android:id="@+id/volume_level"
-            android:layout_width="80dp"
+            android:layout_width="96dp"
             android:layout_height="match_parent"
+            android:layout_margin="6dp"
+            android:background="@drawable/card"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:maxLines="1"

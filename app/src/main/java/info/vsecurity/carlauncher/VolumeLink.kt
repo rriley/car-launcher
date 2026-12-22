@@ -10,20 +10,17 @@ import android.os.Message
  * works as the stock apps do:
  * - the level comes in message 515 (see [VolumeState]), and 515,255 asks for it, as the stock
  *   status bar does;
- * - changes are the MCU's virtual volume keys, message 513, argument 1, then 1 for up or 2 for
- *   down, on channel 16, as the stock service sends for its "volumeup" and "volumedown" commands.
- *
- * The firmware has no command to set a level, so the slider presses the keys as many times as
- * needed.
+ * - 515,1,level sets the level and 515,0,1 or 515,0,0 mutes or unmutes, as the slider and the mute
+ *   button of the stock service's own volume window do, on channel 16;
+ * - one step is the MCU's virtual volume key, message 513, argument 1, then 1 for up or 2 for
+ *   down, also on channel 16, as the stock service sends for "volumeup" and "volumedown".
  */
-class VolumeLink(private val onChange: () -> Unit) {
+class VolumeLink(private val log: (String) -> Unit, private val onChange: () -> Unit) {
     var state = VolumeState()
         private set
 
-    /** Presses still to send for the slider, and which way. */
-    private var pressesLeft = 0
-    private var pressUp = true
-
+    /** Set after a change, so the level the MCU answers with gets logged. */
+    private var awaitingReport = false
     private var status = "not opened"
     private var listener: Any? = null
     private var keys: Any? = null
@@ -31,6 +28,10 @@ class VolumeLink(private val onChange: () -> Unit) {
     private val handler = object : Handler(Looper.getMainLooper()) {
         override fun handleMessage(msg: Message) {
             if (listener == null) return
+            if (awaitingReport && msg.what == VolumeState.MESSAGE) {
+                awaitingReport = false
+                log("volume reported: ${msg.arg1},${msg.arg2}")
+            }
             val next = state.after(msg.what, msg.arg1, msg.arg2)
             if (next != state) {
                 state = next
@@ -40,7 +41,7 @@ class VolumeLink(private val onChange: () -> Unit) {
     }
 
     private val closeKeys = Runnable { closeKeys() }
-    private val nextPress = Runnable { pressNext() }
+    private val query = Runnable { query() }
 
     fun open() {
         if (listener != null) return
@@ -57,8 +58,7 @@ class VolumeLink(private val onChange: () -> Unit) {
             type.getMethod("start").invoke(util)
             type.getMethod("addHandler", String::class.java, Handler::class.java)
                 .invoke(util, TAG, handler)
-            type.getMethod("write", Int::class.java, Int::class.java)
-                .invoke(util, VolumeState.MESSAGE, VolumeState.QUERY)
+            query()
         } catch (_: ClassNotFoundException) {
             status = "not a TopWay unit"
         } catch (e: Throwable) { // Firmware code: anything can come out of it, Errors included.
@@ -69,7 +69,7 @@ class VolumeLink(private val onChange: () -> Unit) {
 
     fun close() {
         handler.removeCallbacksAndMessages(null)
-        pressesLeft = 0
+        awaitingReport = false
         closeKeys()
         val util = listener ?: return
         listener = null
@@ -84,54 +84,69 @@ class VolumeLink(private val onChange: () -> Unit) {
 
     /** One step, from the − and + buttons. */
     fun step(up: Boolean) {
-        stopMoving()
-        press(up)
+        write(KEY_MESSAGE, 1, if (up) KEY_UP else KEY_DOWN)
     }
 
-    /**
-     * Moves to [level], from the slider. Sends exactly the presses needed, without waiting for
-     * each report, which may come late.
-     */
-    fun moveTo(level: Int) {
-        val now = state.level ?: return
-        stopMoving()
+    /** Sets the level at once, from the slider. */
+    fun setLevel(level: Int) {
+        if (state.level == null) return
         val goal = level.coerceIn(0, state.max)
-        pressesLeft = kotlin.math.abs(goal - now)
-        pressUp = goal > now
-        pressNext()
+        if (!write(VolumeState.MESSAGE, VolumeState.SET_LEVEL, goal)) return
+        // Shown straight away; the MCU's own answer replaces it.
+        state = state.copy(level = goal)
+        querySoon()
     }
 
-    private fun pressNext() {
-        if (pressesLeft <= 0) return
-        pressesLeft--
-        press(pressUp)
-        if (pressesLeft > 0) handler.postDelayed(nextPress, STEP_MS)
+    fun toggleMute() {
+        if (state.level == null) return
+        val mute = !state.muted
+        val sent = write(VolumeState.MESSAGE, VolumeState.SET_MUTE, if (mute) 1 else 0)
+        log("mute $mute: ${if (sent) "sent" else "not sent"}, $status")
+        querySoon()
     }
 
-    private fun stopMoving() {
-        pressesLeft = 0
-        handler.removeCallbacks(nextPress)
+    private fun querySoon() {
+        handler.removeCallbacks(query)
+        handler.postDelayed(query, QUERY_DELAY_MS)
+        awaitingReport = false
     }
 
-    private fun press(up: Boolean) {
+    /** Asks the MCU for the volume. The first time is on opening, the others follow a change. */
+    private fun query() {
+        val util = listener ?: return
+        try {
+            util.javaClass.getMethod("write", Int::class.java, Int::class.java)
+                .invoke(util, VolumeState.MESSAGE, VolumeState.QUERY)
+            awaitingReport = true
+        } catch (e: Throwable) {
+            status = "volume query failed: ${e.cause ?: e}"
+        }
+    }
+
+    /** Sends one command on the stock service's channel. Returns whether it went out. */
+    private fun write(message: Int, arg1: Int, arg2: Int): Boolean {
         try {
             // If channel 16 will not open, the listening channel also reaches the MCU.
-            val util = keys ?: openKeys() ?: listener ?: return
-            util.javaClass.getMethod("write", Int::class.java, Int::class.java, Int::class.java)
-                .invoke(util, KEY_MESSAGE, 1, if (up) KEY_UP else KEY_DOWN)
+            val util = keys ?: openKeys() ?: listener ?: return false
+            val result = util.javaClass
+                .getMethod("write", Int::class.java, Int::class.java, Int::class.java)
+                .invoke(util, message, arg1, arg2)
+            status = "$message,$arg1,$arg2 returned $result"
             handler.removeCallbacks(closeKeys)
             handler.postDelayed(closeKeys, KEYS_IDLE_MS)
+            return true
         } catch (_: ClassNotFoundException) {
         } catch (e: Throwable) {
-            status = "volume key failed: ${e.cause ?: e}"
+            status = "$message,$arg1,$arg2 failed: ${e.cause ?: e}"
         }
+        return false
     }
 
     private fun openKeys(): Any? {
         val type = Class.forName("android.tw.john.TWUtil")
         val util = type.getConstructor(Int::class.java).newInstance(KEY_CHANNEL)
         val opened = type.getMethod("open", ShortArray::class.java)
-            .invoke(util, shortArrayOf(KEY_MESSAGE.toShort()))
+            .invoke(util, shortArrayOf(KEY_MESSAGE.toShort(), VolumeState.MESSAGE.toShort()))
         if (opened != 0) {
             status = "key channel open returned $opened"
             return null
@@ -157,7 +172,7 @@ class VolumeLink(private val onChange: () -> Unit) {
         const val KEY_MESSAGE = 513
         const val KEY_UP = 1
         const val KEY_DOWN = 2
-        const val STEP_MS = 120L
+        const val QUERY_DELAY_MS = 500L
         const val KEYS_IDLE_MS = 3000L
     }
 }

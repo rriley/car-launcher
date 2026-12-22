@@ -24,14 +24,19 @@ class SpeedMonitor(
     private var filter = SpeedFilter()
     private var previous: Location? = null
 
+    // Asked once in start(): each is a call into the system, too dear for every tick. Granting the
+    // permission starts this again, and the listener hears the GPS being switched on and off.
+    private var allowed = false
+    private var gpsOn = false
+
     // Every method is overridden: before Android 11 the interface has no default methods, and
     // leaving one out crashes with AbstractMethodError.
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) = onFix(location)
 
-        override fun onProviderEnabled(provider: String) = publish()
+        override fun onProviderEnabled(provider: String) = onGps(true)
 
-        override fun onProviderDisabled(provider: String) = publish()
+        override fun onProviderDisabled(provider: String) = onGps(false)
 
         @Deprecated("Deprecated in Java")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
@@ -50,7 +55,9 @@ class SpeedMonitor(
         stop()
         filter = SpeedFilter()
         previous = null
-        if (hasPermission()) {
+        allowed = hasPermission()
+        gpsOn = manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+        if (allowed) {
             try {
                 manager.requestLocationUpdates(
                     LocationManager.GPS_PROVIDER, 500, 0f, listener, Looper.getMainLooper(),
@@ -65,6 +72,11 @@ class SpeedMonitor(
     fun stop() {
         handler.removeCallbacks(ticker)
         manager.removeUpdates(listener)
+    }
+
+    private fun onGps(on: Boolean) {
+        gpsOn = on
+        publish()
     }
 
     private fun onFix(location: Location) {
@@ -84,8 +96,8 @@ class SpeedMonitor(
     private fun publish() {
         val kmh = filter.current(SystemClock.elapsedRealtime())
         val status = when {
-            !hasPermission() -> Status.NO_PERMISSION
-            !manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> Status.LOCATION_OFF
+            !allowed -> Status.NO_PERMISSION
+            !gpsOn -> Status.LOCATION_OFF
             kmh == null -> Status.SEARCHING
             else -> Status.OK
         }
