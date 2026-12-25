@@ -16,9 +16,12 @@ import android.os.SystemClock
 class SpeedMonitor(
     private val context: Context,
     private val onMove: (Location) -> Unit,
-    private val onChange: (status: Status, kmh: Int?) -> Unit,
+    private val onChange: (status: Status, speed: Int?) -> Unit,
 ) {
     enum class Status { NO_PERMISSION, LOCATION_OFF, SEARCHING, OK }
+
+    /** Whether to report miles per hour instead of km/h. */
+    var mph = false
 
     private val manager = context.getSystemService(LocationManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -95,15 +98,15 @@ class SpeedMonitor(
         return if (seconds in 0.2f..5f) from.distanceTo(location) / seconds else null
     }
 
-    private fun publish() {
-        val kmh = filter.current(SystemClock.elapsedRealtime())
+    fun publish() {
+        val speed = filter.current(SystemClock.elapsedRealtime(), mph)
         val status = when {
             !allowed -> Status.NO_PERMISSION
             !gpsOn -> Status.LOCATION_OFF
-            kmh == null -> Status.SEARCHING
+            speed == null -> Status.SEARCHING
             else -> Status.OK
         }
-        onChange(status, if (status == Status.OK) kmh else null)
+        onChange(status, if (status == Status.OK) speed else null)
     }
 
     private fun hasPermission() =

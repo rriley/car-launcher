@@ -68,8 +68,8 @@ briefly at start-up; press Home if it stays.
   which normally follows the headlights.
 - **Map:** north is always up, and the arrow shows which way the car is going. Press + and − to zoom. A
   faded arrow means the GPS has lost the car, and the map shows its last known place.
-- **Speed:** it comes from GPS, needs a view of the sky, and can take a few minutes to appear the
-  first time. It is not a replacement for the car's speedometer.
+- **Speed:** tap it to change between km/h and mph. It comes from GPS, needs a view of the sky, and can
+  take a few minutes to appear the first time. It is not a replacement for the car's speedometer.
 
 ## If something doesn't work
 

@@ -41,6 +41,7 @@ class HomeActivity : CarActivity() {
         setContentView(R.layout.activity_home)
         logArrival("opened", intent)
         speedMonitor = SpeedMonitor(this, ::showPosition, ::showSpeed)
+        showSpeedUnit()
         mediaMonitor = MediaMonitor(this, ::nightReported, ::showMedia)
         volume = VolumeLink(app.events::add, ::showVolume)
         setUpVolume()
@@ -69,7 +70,7 @@ class HomeActivity : CarActivity() {
         findViewById<View>(R.id.media_info).setOnClickListener {
             if (!hasMediaAccess) openNotificationAccess()
         }
-        findViewById<View>(R.id.speed_area).setOnClickListener { fixSpeed() }
+        findViewById<View>(R.id.speed_area).setOnClickListener { speedTapped() }
 
         if (savedInstanceState == null && !hasLocationPermission() && !askedForLocation) {
             askForLocation()
@@ -353,11 +354,11 @@ class HomeActivity : CarActivity() {
 
     // Speed
 
-    private fun showSpeed(status: SpeedMonitor.Status, kmh: Int?) {
+    private fun showSpeed(status: SpeedMonitor.Status, speed: Int?) {
         speedStatus = status
         map.setLive(status == SpeedMonitor.Status.OK)
         findViewById<TextView>(R.id.speed).setTextIfChanged(
-            kmh?.toString() ?: getString(R.string.no_speed),
+            speed?.toString() ?: getString(R.string.no_speed),
         )
         with(findViewById<TextView>(R.id.speed_status)) {
             // Hidden while the speed is fine, so it covers less of the map.
@@ -373,7 +374,21 @@ class HomeActivity : CarActivity() {
         )
     }
 
-    private fun fixSpeed() {
+    private val speedPrefs by lazy { getSharedPreferences("speed", MODE_PRIVATE) }
+
+    private fun showSpeedUnit() {
+        speedMonitor.mph = speedPrefs.getBoolean("mph", false)
+        findViewById<TextView>(R.id.speed_unit).setText(if (speedMonitor.mph) R.string.mph else R.string.kmh)
+    }
+
+    private fun switchSpeedUnit() {
+        speedPrefs.edit().putBoolean("mph", !speedMonitor.mph).apply()
+        showSpeedUnit()
+        speedMonitor.publish()
+    }
+
+    /** Puts right what keeps the speed from showing, and otherwise changes its unit. */
+    private fun speedTapped() {
         when (speedStatus) {
             SpeedMonitor.Status.NO_PERMISSION ->
                 // Android stops showing its dialog after repeated refusals.
@@ -385,7 +400,7 @@ class HomeActivity : CarActivity() {
                     askForLocation()
                 }
             SpeedMonitor.Status.LOCATION_OFF -> openLocationSettings()
-            else -> Unit
+            else -> switchSpeedUnit()
         }
     }
 

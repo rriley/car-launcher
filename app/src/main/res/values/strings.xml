@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Car Launcher</string>
     <string name="kmh">km/h</string>
+    <string name="mph">mph</string>
     <string name="no_speed">--</string>
     <string name="speed_permission">Tap to allow GPS speed</string>
     <string name="speed_location_off">Location is off: tap to turn on</string>
