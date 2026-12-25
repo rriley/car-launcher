@@ -1,7 +1,7 @@
 # Installing Car Launcher
 
-Car Launcher is a home screen for TopWay-based Android head units: volume, clock, GPS speed, what's
-playing, and large tiles for Android Auto, Radio, Phone and all apps.
+Car Launcher is a home screen for TopWay-based Android head units: volume, an offline map with GPS
+speed, what's playing, and large tiles for Android Auto, Radio, Phone and all apps.
 
 ## What you need
 
@@ -14,6 +14,16 @@ playing, and large tiles for Android Auto, Radio, Phone and all apps.
 It has only been tested on one unit: a TopWay "T13" (Allwinner A133) that reports Android 12 but is
 really Android 10. Other firmware versions may behave differently, so try it while parked, starting
 at a low volume.
+
+## Make the map
+
+The map is not in the repository, because it is about 40 MB and changes completely with every update.
+Make it once, and again whenever you want newer roads. The downloads are about 1.2 GB, and the script
+needs Python 3 and several GB of memory. It takes a few minutes. The commands are at the top of
+[tools/build_map.py](tools/build_map.py); the result is `app/src/main/assets/gcc.map`.
+
+For another part of the world, use another [Geofabrik](https://download.geofabrik.de/) extract with its
+`.poly` file. The app shows Doha until the GPS first finds the car.
 
 ## Build the APK
 
@@ -36,7 +46,7 @@ To update, raise `versionCode` in `app/build.gradle.kts`, build again, and insta
 
 ## Set it up
 
-1. **Speed:** allow location when asked, choosing Precise and "While using the app" if offered.
+1. **Map and speed:** allow location when asked, choosing Precise and "While using the app" if offered.
 2. **Song info:** tap the now-playing card and turn on Car Launcher under Notification access. If the
    switch is greyed out, go to Settings > Apps > Car Launcher > ⋮ > Allow restricted settings. The
    play and skip buttons work without this.
@@ -56,6 +66,8 @@ briefly at start-up; press Home if it stays.
   for the next station.
 - **Day and night:** the screen is sand-coloured by day and dark while the unit is in night mode,
   which normally follows the headlights.
+- **Map:** north is always up, and the arrow shows which way the car is going. Press + and − to zoom. A
+  faded arrow means the GPS has lost the car, and the map shows its last known place.
 - **Speed:** it comes from GPS, needs a view of the sky, and can take a few minutes to appear the
   first time. It is not a replacement for the car's speedometer.
 
@@ -63,6 +75,8 @@ briefly at start-up; press Home if it stays.
 
 - **The card shows no song title.** Check Notification access. Some apps, including some Android Auto
   apps, don't share song info with Android, so there is nothing to show.
+- **The map is empty.** "No map in this build" means the APK was built without the map file. "Outside
+  the map's area" means the car is outside the six Gulf countries, or the GPS is wrong.
 - **The volume shows "–".** The unit hasn't reported its volume. If it stays that way, the firmware
   probably isn't TopWay's, or works differently.
 - **The stock launcher comes back.** Set the Home app again (see "Set it up").

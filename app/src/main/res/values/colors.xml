@@ -12,4 +12,21 @@
 
     <!-- Dark by day too: the firmware's status bar icons may always be white. -->
     <color name="system_bar">#FF050608</color>
+
+    <!-- The map -->
+    <color name="map_land">#FFEBE0C4</color>
+    <color name="map_water">#FF9CC4CF</color>
+    <color name="map_green">#FFCBD6A2</color>
+    <color name="map_casing">#FFB09E74</color>
+    <color name="map_motorway">#FFD9822B</color>
+    <color name="map_trunk">#FFE39F4C</color>
+    <color name="map_primary">#FFEDC570</color>
+    <color name="map_secondary">#FFF6E3A6</color>
+    <color name="map_road">#FFFBF6E9</color>
+    <color name="map_track">#FFB59F70</color>
+    <color name="map_label">#FF2A2415</color>
+    <color name="map_halo">#FFF3EBD6</color>
+    <color name="map_marker">#FF00505A</color>
+    <color name="map_marker_edge">#FFFFFFFF</color>
+    <color name="map_credit_background">#B3E2D3B0</color>
 </resources>

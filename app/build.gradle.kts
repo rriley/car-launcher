@@ -10,8 +10,8 @@ android {
         applicationId = "info.vsecurity.carlauncher"
         minSdk = 28
         targetSdk = 31
-        versionCode = 21
-        versionName = "0.5.5"
+        versionCode = 22
+        versionName = "0.6.0"
     }
 
     buildTypes {
@@ -27,6 +27,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    androidResources {
+        noCompress += "map" // The map is read in place, not unpacked (see MapData).
     }
     lint {
         // Never goes to the Play Store; the target matches the head unit's Android 12.

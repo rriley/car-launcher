@@ -1,13 +1,11 @@
 package info.vsecurity.carlauncher
 
 import android.Manifest
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.location.Location
 import android.os.Bundle
-import android.text.format.DateFormat
 import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
@@ -17,8 +15,6 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
-import java.util.Date
-import java.util.Locale
 import kotlin.math.abs
 
 class HomeActivity : CarActivity() {
@@ -26,6 +22,7 @@ class HomeActivity : CarActivity() {
     private lateinit var speedMonitor: SpeedMonitor
     private lateinit var mediaMonitor: MediaMonitor
     private lateinit var volume: VolumeLink
+    private lateinit var map: MapView
     private var draggingVolume = false
     private val repeats = Handler(Looper.getMainLooper())
     private val screenMode = Handler(Looper.getMainLooper())
@@ -38,18 +35,16 @@ class HomeActivity : CarActivity() {
         Slot.PHONE to R.id.tile_phone,
     )
     private val appsListener: () -> Unit = { showTiles() }
-    private val clockReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = showClock()
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
         logArrival("opened", intent)
-        speedMonitor = SpeedMonitor(this, ::showSpeed)
+        speedMonitor = SpeedMonitor(this, ::showPosition, ::showSpeed)
         mediaMonitor = MediaMonitor(this, ::nightReported, ::showMedia)
         volume = VolumeLink(app.events::add, ::showVolume)
         setUpVolume()
+        setUpMap()
 
         for ((slot, id) in tileViews) {
             val tile = findViewById<View>(id)
@@ -108,14 +103,9 @@ class HomeActivity : CarActivity() {
         visible = true
         // Also catches the home screen showing because the app in front closed or was killed.
         app.events.add("home shown")
-        registerReceiver(clockReceiver, IntentFilter().apply {
-            addAction(Intent.ACTION_TIME_TICK)
-            addAction(Intent.ACTION_TIME_CHANGED)
-            addAction(Intent.ACTION_TIMEZONE_CHANGED)
-        })
-        showClock()
         app.apps.addListener(appsListener)
         showTiles()
+        map.start()
         speedMonitor.start()
         mediaMonitor.start()
         volume.open()
@@ -128,9 +118,11 @@ class HomeActivity : CarActivity() {
         repeats.removeCallbacksAndMessages(null)
         draggingVolume = false
         screenMode.removeCallbacksAndMessages(null) // The unit is asked again in onStart.
-        unregisterReceiver(clockReceiver)
         app.apps.removeListener(appsListener)
         speedMonitor.stop()
+        savePosition()
+        app.mapReport = "${map.describe()}; GPS fixes $fixes, $fixesWithDirection with a direction"
+        map.stop()
         mediaMonitor.stop()
         app.volumeReport = volume.describe()
         volume.close()
@@ -146,14 +138,65 @@ class HomeActivity : CarActivity() {
         }
     }
 
-    // Clock
+    // Map
 
-    private fun showClock() {
-        val now = Date()
-        val time = if (DateFormat.is24HourFormat(this)) "HH:mm" else "h:mm"
-        findViewById<TextView>(R.id.clock).text = DateFormat.format(time, now)
-        findViewById<TextView>(R.id.date).text =
-            DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMMM"), now)
+    private val mapPrefs by lazy { getSharedPreferences("map", MODE_PRIVATE) }
+    private var lastFix: Location? = null
+    private var savedFix: Location? = null
+    private var fixes = 0
+    private var fixesWithDirection = 0
+
+    private fun setUpMap() {
+        map = findViewById(R.id.map)
+        map.onMessage = {
+            with(findViewById<TextView>(R.id.map_message)) {
+                map.message?.let(::setText)
+                visibility = if (map.message == null) View.GONE else View.VISIBLE
+            }
+        }
+        findViewById<View>(R.id.zoom_in).setOnClickListener { zoomTo(map.zoom + 1) }
+        findViewById<View>(R.id.zoom_out).setOnClickListener { zoomTo(map.zoom - 1) }
+        zoomTo(mapPrefs.getInt("zoom", MapView.DEFAULT_ZOOM))
+        // The last known place, until the GPS finds the car.
+        map.moveTo(
+            MapProjection.project(
+                mapPrefs.getFloat("latitude", DOHA_LATITUDE).toDouble(),
+                mapPrefs.getFloat("longitude", DOHA_LONGITUDE).toDouble(),
+            ),
+            null,
+        )
+    }
+
+    private fun zoomTo(level: Int) {
+        map.zoomTo(level)
+        mapPrefs.edit().putInt("zoom", map.zoom).apply()
+        for ((id, possible) in listOf(R.id.zoom_in to map.canZoomIn, R.id.zoom_out to map.canZoomOut)) {
+            with(findViewById<ImageButton>(id)) {
+                isEnabled = possible
+                imageAlpha = if (possible) 255 else 70
+            }
+        }
+    }
+
+    private fun showPosition(fix: Location) {
+        fixes++
+        if (fix.hasBearing()) fixesWithDirection++
+        lastFix = fix
+        // A parked car's GPS direction is random, so the last one from driving stays.
+        val bearing = if (fix.hasBearing() && fix.speed * 3.6f >= DIRECTION_KMH) fix.bearing else null
+        map.moveTo(MapProjection.project(fix.latitude, fix.longitude), bearing)
+        // The unit can lose power at any moment, so the place is also saved on the way.
+        val saved = savedFix
+        if (saved == null || saved.distanceTo(fix) > SAVE_METERS) savePosition()
+    }
+
+    private fun savePosition() {
+        val fix = lastFix ?: return
+        savedFix = fix
+        mapPrefs.edit()
+            .putFloat("latitude", fix.latitude.toFloat())
+            .putFloat("longitude", fix.longitude.toFloat())
+            .apply()
     }
 
     // Day or night
@@ -312,11 +355,12 @@ class HomeActivity : CarActivity() {
 
     private fun showSpeed(status: SpeedMonitor.Status, kmh: Int?) {
         speedStatus = status
+        map.setLive(status == SpeedMonitor.Status.OK)
         findViewById<TextView>(R.id.speed).setTextIfChanged(
             kmh?.toString() ?: getString(R.string.no_speed),
         )
         with(findViewById<TextView>(R.id.speed_status)) {
-            // Hidden while the speed is fine, so the number sits in the middle.
+            // Hidden while the speed is fine, so it covers less of the map.
             visibility = if (status == SpeedMonitor.Status.OK) View.GONE else View.VISIBLE
         }
         findViewById<TextView>(R.id.speed_status).setTextIfChanged(
@@ -406,6 +450,10 @@ class HomeActivity : CarActivity() {
         var visible = false
             private set
 
+        private const val DOHA_LATITUDE = 25.2854f
+        private const val DOHA_LONGITUDE = 51.5310f
+        private const val DIRECTION_KMH = 5f
+        private const val SAVE_METERS = 500f
         private const val GRAB_DP = 48
         private const val MODE_SETTLE_MS = 500L
         private const val FIRST_REPEAT_MS = 450L

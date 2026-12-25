@@ -23,6 +23,9 @@ class LauncherApp : Application() {
     /** What the volume link learned while the home screen was last open, for the export. */
     var volumeReport = "home screen not opened yet"
 
+    /** How drawing the map went while the home screen was last open, for the export. */
+    var mapReport = "home screen not opened yet"
+
     /**
      * Whether the head unit is in night mode, which follows the headlights. Remembered, so the
      * right colours show at once after a restart. Night until a unit says otherwise.

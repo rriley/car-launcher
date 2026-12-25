@@ -15,6 +15,7 @@ import android.os.SystemClock
 /** GPS speed straight from the receiver, without Google Play Services. */
 class SpeedMonitor(
     private val context: Context,
+    private val onMove: (Location) -> Unit,
     private val onChange: (status: Status, kmh: Int?) -> Unit,
 ) {
     enum class Status { NO_PERMISSION, LOCATION_OFF, SEARCHING, OK }
@@ -82,6 +83,7 @@ class SpeedMonitor(
     private fun onFix(location: Location) {
         val speed = if (location.hasSpeed()) location.speed else speedFromDistance(location)
         previous = location
+        onMove(location)
         if (speed != null) filter.onFix(speed, SystemClock.elapsedRealtime())
         publish()
     }

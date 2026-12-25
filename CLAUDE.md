@@ -1,7 +1,7 @@
 # Car Launcher
 
 A lightweight Android home-screen launcher (Kotlin, plain Views) for TopWay-based car head units. The
-home screen has a volume bar, clock and date, GPS speed, a now-playing card, and tiles for Android
+home screen has a volume bar, an offline map with GPS speed, a now-playing card, and tiles for Android
 Auto, Radio, Phone and All apps. The app drawer includes a "List my apps" diagnostics screen that
 stands in for ADB. [README.md](README.md) introduces it, and
 [INSTALL.md](INSTALL.md) is the user's guide.
@@ -129,7 +129,18 @@ with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the re
 - `MediaMonitor` and `NowPlaying` choose what the card shows and where its buttons go. NowPlaying is
   pure logic and unit-tested.
 - `RadioLink`/`TunerState`, `BluetoothLink` and `VolumeLink`/`VolumeState` wrap TWUtil.
-- `Tiles`/`TileMatcher` assign apps to tiles. `SpeedMonitor`/`SpeedFilter` handle GPS speed.
+- `Tiles`/`TileMatcher` assign apps to tiles. `SpeedMonitor`/`SpeedFilter` handle GPS speed, and
+  SpeedMonitor also passes each position on to the map.
+- `MapView` shows the offline map, north up. It has `MapRenderer` draw a bitmap larger than itself on a
+  background thread, and only shifts that while the car moves. `MapData` reads the file and
+  `MapProjection` does the Web Mercator maths; both are pure Kotlin and unit-tested.
+  - The map file, `app/src/main/assets/gcc.map`, is git-ignored and made by `tools/build_map.py`, which
+    documents its format. Change the version byte in both when the format changes. Builds without the
+    file work, but have no map: check it is there before making a release.
+  - Don't fetch tiles from tile.openstreetmap.org instead: its policy forbids prefetching and offline use.
+  - The credit "© OpenStreetMap contributors" must stay visible; the data's licence (ODbL) requires it.
+  - The "Map" diagnostics row has draw times and whether GPS fixes have a direction. Keep positions out
+    of it, because exports get passed around.
 - `EventLog` keeps the last 150 events for the export. It is normally off (`EventLog.ENABLED`).
   **When adding behaviour that can only be tested in the car, switch it on and log to it, or add a
   diagnostics row.** Switch it off again once the behaviour is confirmed, leaving the calls in place.
@@ -148,6 +159,8 @@ with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the re
 - minSdk is 28 and targetSdk 31. The only dependency is junit, for tests; keep it that way.
 - Test the debug APK on an API 29 emulator at 1280×720 and 160 dpi (`adb shell wm density 160`),
   because `values/dimens.xml` is sized for that alone. Use other API levels for compatibility checks.
+- The emulator mixes its own position in the USA, and fixes without a speed, into positions sent with
+  `adb emu geo nmea`, so the map jumps and the speed drops to 0 now and then. That is not the app.
 - Check with screenshots (`adb exec-out screencap -p`) and `uiautomator dump`, reading view ids such as
   `media_title` and `volume_level`.
 

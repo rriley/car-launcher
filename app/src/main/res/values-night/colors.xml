@@ -7,4 +7,21 @@
     <color name="text">#FFFFFFFF</color>
     <color name="text_dim">#FFB4BCC8</color>
     <color name="accent">#FFFFB300</color>
+
+    <!-- The map -->
+    <color name="map_land">#FF0C0E12</color>
+    <color name="map_water">#FF0E2A3D</color>
+    <color name="map_green">#FF18281D</color>
+    <color name="map_casing">#FF08090B</color>
+    <color name="map_motorway">#FFA06C14</color>
+    <color name="map_trunk">#FF86601F</color>
+    <color name="map_primary">#FF6E5A30</color>
+    <color name="map_secondary">#FF565B60</color>
+    <color name="map_road">#FF39414C</color>
+    <color name="map_track">#FF453E2E</color>
+    <color name="map_label">#FFC6CDD8</color>
+    <color name="map_halo">#FF0B0D10</color>
+    <color name="map_marker">#FFFFB300</color>
+    <color name="map_marker_edge">#FF050608</color>
+    <color name="map_credit_background">#B315181D</color>
 </resources>

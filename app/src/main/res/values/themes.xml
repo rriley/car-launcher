@@ -45,6 +45,14 @@
         <item name="android:scaleType">fitCenter</item>
     </style>
 
+    <style name="ZoomButton">
+        <item name="android:layout_width">72dp</item>
+        <item name="android:layout_height">72dp</item>
+        <item name="android:background">@drawable/map_card</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+
     <style name="MediaButton">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>

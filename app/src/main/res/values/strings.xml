@@ -6,6 +6,13 @@
     <string name="speed_permission">Tap to allow GPS speed</string>
     <string name="speed_location_off">Location is off: tap to turn on</string>
     <string name="speed_searching">Waiting for GPS</string>
+    <string name="map">Map</string>
+    <string name="map_credit">© OpenStreetMap contributors</string>
+    <string name="map_outside">Outside the map\'s area</string>
+    <string name="map_missing">No map in this build</string>
+    <string name="map_broken">The map can\'t be read</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
     <string name="now_playing">Now playing</string>
     <string name="nothing_playing">Nothing playing</string>
     <string name="media_enable">Tap to show song info</string>

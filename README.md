@@ -13,7 +13,9 @@ and the screen changes colours with the headlights.
 - **Now playing** card for the radio, Bluetooth music, Android Auto and other media apps, with skip and
   play/pause buttons. On the radio, skip steps through your saved stations, and holding it searches for
   the next one.
-- **GPS speed**, clock and date.
+- **Offline map** showing where the car is, with its GPS speed. It covers Qatar, Saudi Arabia, the UAE,
+  Bahrain, Kuwait and Oman, and never needs the internet. It shows roads and places, but has no
+  directions or search.
 - **Tiles** for Android Auto, Radio, Phone and all apps. You choose which app each of the first three
   opens.
 - **Day and night colours** that follow the unit's night mode, which normally follows the headlights.
@@ -24,12 +26,14 @@ and the screen changes colours with the headlights.
 It has been tested on one unit only: a TopWay "T13" (Allwinner A133, Android 10, 1280×720) in a 2008
 Toyota Land Cruiser Prado. Units whose stock apps have package names starting with `com.tw.` are the most likely to work.
 
-On other units with Android 9 or later, the clock, speed, tiles and media controls should still work,
+On other units with Android 9 or later, the map, speed, tiles and media controls should still work,
 but the volume bar, the radio on the card and the day colours need TopWay firmware.
 
 ## Getting started
 
-There is no ready-made download yet, so you build the APK yourself and install it from a USB stick:
+There is no ready-made download yet, so you build the APK yourself and install it from a USB stick.
+Make the map first, as [INSTALL.md](INSTALL.md) explains; without it the app says "No map in this
+build". Then:
 
     ./gradlew assembleRelease
 
@@ -58,6 +62,9 @@ These projects showed how to talk to TopWay units:
 - [CarRadio](https://github.com/nikhil914/CarRadio) by nikhil914
 - [TheCarLauncher](https://github.com/LazarC11/TheCarLauncher) by LazarC11, for Android Auto on these units
 
+The map is made from [OpenStreetMap](https://www.openstreetmap.org/copyright) data, using extracts from
+[Geofabrik](https://download.geofabrik.de/) and [osmdata.openstreetmap.de](https://osmdata.openstreetmap.de/).
+
 ## Disclaimer
 
 This is an unofficial hobby project, with no connection to TopWay or any other manufacturer. It sends
@@ -68,3 +75,7 @@ comes from GPS and does not replace the car's speedometer.
 
 Car Launcher is free software under the [GNU General Public License, version 3](LICENSE). It comes
 with no warranty.
+
+The map file is separate: it is © OpenStreetMap contributors, under the
+[Open Database License](https://opendatacommons.org/licenses/odbl/). If you pass on an APK with the map in
+it, keep the credit on the map visible.

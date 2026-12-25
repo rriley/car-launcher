@@ -8,3 +8,6 @@ captures/
 *.apk
 from_car/
 stock/
+
+# The offline map: large, and made by tools/build_map.py.
+app/src/main/assets/gcc.map
