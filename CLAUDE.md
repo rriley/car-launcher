@@ -132,7 +132,8 @@ with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the re
 - `Tiles`/`TileMatcher` assign apps to tiles. `SpeedMonitor`/`SpeedFilter` handle GPS speed, and
   SpeedMonitor also passes each position on to the map.
 - `MapView` shows the offline map, north up. It has `MapRenderer` draw a bitmap larger than itself on a
-  background thread, and only shifts that while the car moves. `MapData` reads the file and
+  background thread, and only shifts that while the car moves or a finger drags. A dragged map goes
+  back to the car after 15 s. `MapData` reads the file and
   `MapProjection` does the Web Mercator maths; both are pure Kotlin and unit-tested.
   - The map file, `app/src/main/assets/gcc.map`, is git-ignored and made by `tools/build_map.py`, which
     documents its format. Change the version byte in both when the format changes. Builds without the

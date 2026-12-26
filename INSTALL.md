@@ -15,6 +15,13 @@ It has only been tested on one unit: a TopWay "T13" (Allwinner A133) that report
 really Android 10. Other firmware versions may behave differently, so try it while parked, starting
 at a low volume.
 
+## Get the APK
+
+Download `car-launcher.apk` from the
+[latest release](https://github.com/rriley/car-launcher/releases/latest) and go on to "Install it". The
+next two sections are only for building it yourself. An APK you build is signed with your own key, so it
+can't update a downloaded one, or the other way round, without uninstalling first.
+
 ## Make the map
 
 The map is not in the repository, because it is about 40 MB and changes completely with every update.
@@ -66,8 +73,9 @@ briefly at start-up; press Home if it stays.
   for the next station.
 - **Day and night:** the screen is sand-coloured by day and dark while the unit is in night mode,
   which normally follows the headlights.
-- **Map:** north is always up, and the arrow shows which way the car is going. Press + and − to zoom. A
-  faded arrow means the GPS has lost the car, and the map shows its last known place.
+- **Map:** north is always up, and the arrow shows which way the car is going. Press + and − to zoom.
+  Drag the map to look around; the round button, or 15 seconds without touching it, takes it back to the
+  car. A faded arrow means the GPS has lost the car, and the map shows its last known place.
 - **Speed:** tap it to change between km/h and mph. It comes from GPS, needs a view of the sky, and can
   take a few minutes to appear the first time. It is not a replacement for the car's speedometer.
 

@@ -165,6 +165,16 @@
                     android:src="@drawable/ic_zoom_out" />
             </LinearLayout>
 
+            <!-- Only while the map has been dragged away from the car. -->
+            <ImageButton
+                android:id="@+id/follow_car"
+                style="@style/ZoomButton"
+                android:layout_gravity="top|start"
+                android:layout_margin="12dp"
+                android:contentDescription="@string/follow_car"
+                android:src="@drawable/ic_follow_car"
+                android:visibility="gone" />
+
             <!-- The map data's licence asks for this to stay visible. -->
             <TextView
                 android:layout_width="wrap_content"

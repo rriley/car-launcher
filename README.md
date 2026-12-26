@@ -31,9 +31,11 @@ but the volume bar, the radio on the card and the day colours need TopWay firmwa
 
 ## Getting started
 
-There is no ready-made download yet, so you build the APK yourself and install it from a USB stick.
-Make the map first, as [INSTALL.md](INSTALL.md) explains; without it the app says "No map in this
-build". Then:
+Download the APK from the [latest release](https://github.com/rriley/car-launcher/releases/latest) and
+install it from a USB stick. It includes the map.
+
+To build it yourself, make the map first, as [INSTALL.md](INSTALL.md) explains; without it the app says
+"No map in this build". Then:
 
     ./gradlew assembleRelease
 

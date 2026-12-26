@@ -1,5 +1,6 @@
 package info.vsecurity.carlauncher
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -12,17 +13,21 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.util.AttributeSet
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewOutlineProvider
 import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.nio.channels.FileChannel
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.pow
 
 /**
- * The offline map, north up, with the car in the middle. A thread of its own draws a piece larger
- * than the view; while the car moves within it, only that picture is shifted.
+ * The offline map, north up, with the car in the middle until a finger drags it elsewhere. A thread
+ * of its own draws a piece larger than the view; while the middle stays well within it, only that
+ * picture is shifted.
  */
 class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     private class Picture(val bitmap: Bitmap, val center: MapPoint, val zoom: Int)
@@ -43,11 +48,25 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
             onMessage()
         }
 
-    private var center: MapPoint? = null
+    /** Told when [dragged] changes. */
+    var onDragged: () -> Unit = {}
+
+    /** Whether the map shows a place it was dragged to, instead of following the car. */
+    val dragged get() = lookingAt != null
+
+    private var lookingAt: MapPoint? = null
+        set(value) {
+            val changed = (field == null) != (value == null)
+            field = value
+            if (changed) onDragged()
+        }
+    private var car: MapPoint? = null
+    private val center get() = lookingAt ?: car
     private var bearing: Float? = null
     private var live = false
 
     private val main = Handler(Looper.getMainLooper())
+    private val goBack = Runnable { followCar() }
     private var thread: HandlerThread? = null
     private var worker: Handler? = null
     private var picture: Picture? = null
@@ -109,6 +128,9 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     /** Frees the picture. The thread stays, idle, so there is never a second one beside it. */
     fun stop() {
         running = false
+        main.removeCallbacks(goBack)
+        dragging = false
+        lookingAt = null
         session++
         worker?.removeCallbacksAndMessages(null)
         drawing = false
@@ -125,12 +147,12 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
     /** [newBearing] is null while the direction is unknown, which keeps the last one. */
     fun moveTo(point: MapPoint, newBearing: Float?) {
-        val old = center
+        val old = car
         val world = MapProjection.worldPixels(zoom)
         val moved = old == null || abs(point.x - old.x) * world > 0.5 || abs(point.y - old.y) * world > 0.5
         val turned = newBearing != null && (bearing == null || abs(newBearing - bearing!!) > 2)
         if (!moved && !turned) return
-        if (moved) center = point
+        if (moved) car = point
         if (turned) bearing = newBearing
         refresh()
     }
@@ -144,6 +166,64 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
     fun zoomTo(level: Int) {
         zoom = level.coerceIn(MIN_ZOOM, MAX_ZOOM)
+        goBackLater()
+        refresh()
+    }
+
+    fun followCar() {
+        main.removeCallbacks(goBack)
+        lookingAt = null
+        refresh()
+    }
+
+    /** The driver should not have to remember to go back to the car. */
+    private fun goBackLater() {
+        main.removeCallbacks(goBack)
+        if (dragged && !dragging) main.postDelayed(goBack, GO_BACK_MS)
+    }
+
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private var dragging = false
+    private var touchX = 0f
+    private var touchY = 0f
+
+    @SuppressLint("ClickableViewAccessibility") // Only drags count, and a click does nothing.
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                touchX = event.x
+                touchY = event.y
+                main.removeCallbacks(goBack)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                // A brush against the screen must not move the map.
+                if (!dragging && hypot(event.x - touchX, event.y - touchY) <= slop) return true
+                if (dragging) dragBy(event.x - touchX, event.y - touchY)
+                dragging = true
+                touchX = event.x
+                touchY = event.y
+            }
+            // The first finger may lift before a second one, which would make the map jump.
+            MotionEvent.ACTION_POINTER_UP -> {
+                val left = if (event.actionIndex == 0) 1 else 0
+                touchX = event.getX(left)
+                touchY = event.getY(left)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                dragging = false
+                goBackLater()
+            }
+        }
+        return true
+    }
+
+    private fun dragBy(x: Float, y: Float) {
+        val from = center ?: return
+        val world = MapProjection.worldPixels(zoom)
+        lookingAt = MapPoint(
+            (from.x - x / world).coerceIn(0.0, MAP_EDGE),
+            (from.y - y / world).coerceIn(0.0, MAP_EDGE),
+        )
         refresh()
     }
 
@@ -236,15 +316,20 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
             target.set(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight)
             canvas.drawBitmap(it.bitmap, null, target, picturePaint)
         }
-        if (error == null) drawMarker(canvas)
+        if (error == null) drawMarker(canvas, center)
     }
 
-    private fun drawMarker(canvas: Canvas) {
+    private fun drawMarker(canvas: Canvas, center: MapPoint) {
+        val car = car ?: return
+        val world = MapProjection.worldPixels(zoom)
         val alpha = if (live) 255 else 110
         markerFill.alpha = alpha
         markerEdge.alpha = alpha
         canvas.save()
-        canvas.translate(width / 2f, height / 2f)
+        canvas.translate(
+            width / 2f + ((car.x - center.x) * world).toFloat(),
+            height / 2f + ((car.y - center.y) * world).toFloat(),
+        )
         val direction = bearing
         if (direction == null) {
             canvas.drawCircle(0f, 0f, 11 * density, markerEdge)
@@ -261,6 +346,8 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
         const val DEFAULT_ZOOM = 15
         private const val MIN_ZOOM = 8
         private const val MAX_ZOOM = 17
+        private const val MAP_EDGE = 0.999999
+        private const val GO_BACK_MS = 15_000L
         private const val FILE = "gcc.map"
 
         /** How much larger than the view a picture is drawn. */

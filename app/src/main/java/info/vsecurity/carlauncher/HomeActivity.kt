@@ -155,6 +155,9 @@ class HomeActivity : CarActivity() {
                 visibility = if (map.message == null) View.GONE else View.VISIBLE
             }
         }
+        val follow = findViewById<View>(R.id.follow_car)
+        follow.setOnClickListener { map.followCar() }
+        map.onDragged = { follow.visibility = if (map.dragged) View.VISIBLE else View.GONE }
         findViewById<View>(R.id.zoom_in).setOnClickListener { zoomTo(map.zoom + 1) }
         findViewById<View>(R.id.zoom_out).setOnClickListener { zoomTo(map.zoom - 1) }
         zoomTo(mapPrefs.getInt("zoom", MapView.DEFAULT_ZOOM))
