@@ -49,7 +49,18 @@ different key until the old version is uninstalled.
 3. Open **Car Launcher** from the stock launcher's app list and look around. Until you make it the
    Home app, Back takes you out of it.
 
-To update, raise `versionCode` in `app/build.gradle.kts`, build again, and install over the old version.
+## Update it
+
+With the unit online, open All apps > **Check for updates**. If there is a new version, it shows what
+changed; tap **Download and install**, which downloads about 40 MB. The first time, Android asks you to
+allow Car Launcher to install apps: turn that on, go back and tap the button again. Your settings stay.
+If the stock launcher shows afterwards, press Home.
+
+Versions before 0.6.3 don't have that button. Update those from a USB stick, by installing the new APK
+over the old version. That also works for a unit without internet.
+
+An APK you built yourself can't be updated this way, because of its different key. Raise `versionCode`
+in `app/build.gradle.kts`, build again, and install over the old version.
 
 ## Set it up
 
@@ -81,6 +92,8 @@ briefly at start-up; press Home if it stays.
 
 ## If something doesn't work
 
+- **"Can't reach GitHub".** The unit needs internet, from Wi-Fi or a phone's hotspot, for example. A wrong
+  date or time also stops it.
 - **The card shows no song title.** Check Notification access. Some apps, including some Android Auto
   apps, don't share song info with Android, so there is nothing to show.
 - **The map is empty.** "No map in this build" means the APK was built without the map file. "Outside

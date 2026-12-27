@@ -25,6 +25,11 @@
             android:textSize="26sp" />
 
         <TextView
+            android:id="@+id/drawer_updates"
+            style="@style/BarButton"
+            android:text="@string/check_updates" />
+
+        <TextView
             android:id="@+id/drawer_diagnostics"
             style="@style/BarButton"
             android:text="@string/diagnostics" />

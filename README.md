@@ -19,6 +19,8 @@ and the screen changes colours with the headlights.
 - **Tiles** for Android Auto, Radio, Phone and all apps. You choose which app each of the first three
   opens.
 - **Day and night colours** that follow the unit's night mode, which normally follows the headlights.
+- **Updates on request:** "Check for updates" looks for a new version on GitHub and installs it. The app
+  goes online only while that screen is open.
 - **Light on the hardware:** plain Android Views, no animations and no third-party libraries in the app.
 
 ## Will it work on my unit?

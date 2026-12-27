@@ -26,6 +26,12 @@ class LauncherApp : Application() {
     /** How drawing the map went while the home screen was last open, for the export. */
     var mapReport = "home screen not opened yet"
 
+    /** How the last update or failed check went, for the export. Saved, as an update restarts the app. */
+    var updateReport: String
+        get() = updatePrefs.getString("report", null) ?: "none yet"
+        set(value) = updatePrefs.edit().putString("report", value).apply()
+    private val updatePrefs by lazy { getSharedPreferences("update", MODE_PRIVATE) }
+
     /**
      * Whether the head unit is in night mode, which follows the headlights. Remembered, so the
      * right colours show at once after a restart. Night until a unit says otherwise.

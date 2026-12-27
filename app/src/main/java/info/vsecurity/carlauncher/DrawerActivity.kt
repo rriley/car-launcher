@@ -20,13 +20,18 @@ class DrawerActivity : CarActivity() {
         val slot = intent.getStringExtra(EXTRA_SLOT)?.let(Slot::valueOf)
 
         val diagnostics = findViewById<View>(R.id.drawer_diagnostics)
+        val updates = findViewById<View>(R.id.drawer_updates)
         if (slot != null) {
             findViewById<TextView>(R.id.drawer_title).text =
                 getString(R.string.choose_for, getString(slot.title))
             diagnostics.visibility = View.GONE
+            updates.visibility = View.GONE
         }
         diagnostics.setOnClickListener {
             startActivity(Intent(this, DiagnosticsActivity::class.java))
+        }
+        updates.setOnClickListener {
+            startActivity(Intent(this, UpdateActivity::class.java))
         }
         findViewById<View>(R.id.drawer_back).setOnClickListener { finish() }
 

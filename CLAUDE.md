@@ -142,6 +142,9 @@ with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the re
   - The credit "© OpenStreetMap contributors" must stay visible; the data's licence (ODbL) requires it.
   - The "Map" diagnostics row has draw times and whether GPS fixes have a direction. Keep positions out
     of it, because exports get passed around.
+- `UpdateActivity` ("Check for updates" in the drawer) and `Updates` get the latest GitHub release, check
+  its SHA-256 and pass it to Android's `PackageInstaller`. The app must go online only while that screen
+  is open. The "Last update" diagnostics row says how it went.
 - `EventLog` keeps the last 150 events for the export. It is normally off (`EventLog.ENABLED`).
   **When adding behaviour that can only be tested in the car, switch it on and log to it, or add a
   diagnostics row.** Switch it off again once the behaviour is confirmed, leaving the calls in place.
@@ -170,6 +173,10 @@ with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the re
 - For each version, bump `versionCode` and `versionName` in `app/build.gradle.kts`, copy the release
   APK to `dist/car-launcher.apk` (git-ignored), and update README.md (with its
   screenshots in `docs/`) and INSTALL.md if anything changes for users.
+- Installed copies find a version only once it is a GitHub release: tag `v` + `versionName`, not a draft or
+  pre-release, with the APK attached as `car-launcher.apk`. Its notes are shown in the car as plain text,
+  so start with what changed. Publish only when asked.
+- To test updating, build a release APK with a lower version than the published one and update from that.
 - Commit only when asked: one commit per version, with the version in the subject, as in "(0.5.5)".
 - **Never commit exports.** They list everything installed on a unit. Keep them in `from_car/`, which
   is git-ignored.

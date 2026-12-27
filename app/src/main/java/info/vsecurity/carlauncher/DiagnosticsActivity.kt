@@ -111,6 +111,7 @@ class DiagnosticsActivity : CarActivity() {
             Row("Radio", (application as LauncherApp).radioReport),
             Row("Volume", (application as LauncherApp).volumeReport),
             Row("Map", (application as LauncherApp).mapReport),
+            Row("Last update", (application as LauncherApp).updateReport),
             Row("Stock app notifications", MediaListenerService.describeStockApps()),
             Row("Event log", if (EventLog.ENABLED) "on" else "off (EventLog.ENABLED)"),
         ) + (application as LauncherApp).events.lines().map { Row("[Event]", it) }
