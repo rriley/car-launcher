@@ -24,6 +24,19 @@ class MapProjectionTest {
         assertEquals(3500, (doha.y * (1 shl 13)).toInt())
     }
 
+    /** Driving east, a place in the north is on the left. */
+    @Test fun turnsClockwise() {
+        val north = MapProjection.turn(0.0, -10.0, -90f)
+        assertEquals(-10.0, north.x, 1e-9)
+        assertEquals(0.0, north.y, 1e-9)
+    }
+
+    @Test fun anglesGoRoundNorth() {
+        assertEquals(2f, MapProjection.angleBetween(359f, 1f), 1e-3f)
+        assertEquals(2f, MapProjection.angleBetween(1f, 359f), 1e-3f)
+        assertEquals(180f, MapProjection.angleBetween(90f, 270f), 1e-3f)
+    }
+
     @Test fun worldDoublesWithEachZoom() {
         assertEquals(256.0, MapProjection.worldPixels(0), 0.0)
         assertEquals(1024.0, MapProjection.worldPixels(2), 0.0)

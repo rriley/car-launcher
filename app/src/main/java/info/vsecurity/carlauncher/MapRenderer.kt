@@ -3,6 +3,7 @@ package info.vsecurity.carlauncher
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PathMeasure
@@ -44,35 +45,49 @@ class MapRenderer(context: Context, private val data: MapData) {
     private class Line(val road: MapData.Road, val path: Path)
     private class Label(val name: String, val box: RectF)
 
-    fun draw(bitmap: Bitmap, center: MapPoint, zoom: Int) {
+    /** [up] is the compass direction at the top. Names are level whatever it is. */
+    fun draw(bitmap: Bitmap, center: MapPoint, zoom: Int, up: Float) {
         val canvas = Canvas(bitmap)
         canvas.drawColor(land)
         val level = data.levels.first { zoom <= it.zoom + LEVEL_REACH || it === data.levels.last() }
         val world = MapProjection.worldPixels(zoom)
         val side = world / (1 shl level.zoom)
-        val left = center.x * world - bitmap.width / 2.0
-        val top = center.y * world - bitmap.height / 2.0
+        val scale = (side / MapData.UNITS).toFloat()
+        // The bitmap's box on the map with north up, which is larger when it is turned.
+        val corner = MapProjection.turn(bitmap.width / 2.0, bitmap.height / 2.0, up)
+        val otherCorner = MapProjection.turn(bitmap.width / 2.0, -bitmap.height / 2.0, up)
+        val reachX = maxOf(abs(corner.x), abs(otherCorner.x))
+        val reachY = maxOf(abs(corner.y), abs(otherCorner.y))
+        val middleX = center.x * world
+        val middleY = center.y * world
         val screen = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
 
-        class Shown(val cell: MapData.Cell, val x: Float, val y: Float)
+        /** [place] puts the cell's units on the bitmap. */
+        class Shown(val cell: MapData.Cell, val place: Matrix)
         val last = (1 shl level.zoom) - 1
         val cells = mutableListOf<Shown>()
-        for (x in floor(left / side).toInt()..floor((left + bitmap.width) / side).toInt()) {
-            for (y in floor(top / side).toInt()..floor((top + bitmap.height) / side).toInt()) {
+        for (x in floor((middleX - reachX) / side).toInt()..floor((middleX + reachX) / side).toInt()) {
+            for (y in floor((middleY - reachY) / side).toInt()..floor((middleY + reachY) / side).toInt()) {
                 if (x !in 0..last || y !in 0..last) continue
-                cells += Shown(
-                    data.cell(level, x, y), (x * side - left).toFloat(), (y * side - top).toFloat(),
-                )
+                val place = Matrix()
+                place.setScale(scale, scale)
+                place.postTranslate((x * side - middleX).toFloat(), (y * side - middleY).toFloat())
+                place.postRotate(-up)
+                place.postTranslate(bitmap.width / 2f, bitmap.height / 2f)
+                place.mapRect(bounds, whole)
+                if (RectF.intersects(bounds, screen)) cells += Shown(data.cell(level, x, y), place)
             }
         }
-        val scale = (side / MapData.UNITS).toFloat()
 
         // Each layer goes over all cells before the next, because shapes reach into the next cell.
         fill.color = water
         fill.isAntiAlias = false
         for (it in cells) {
             if (it.cell.sea) {
-                canvas.drawRect(it.x, it.y, it.x + side.toFloat(), it.y + side.toFloat(), fill)
+                canvas.save()
+                canvas.concat(it.place)
+                canvas.drawRect(whole, fill)
+                canvas.restore()
             }
         }
         fill.isAntiAlias = true
@@ -84,9 +99,10 @@ class MapRenderer(context: Context, private val data: MapData) {
                     val path = Path()
                     path.fillType = Path.FillType.EVEN_ODD
                     for (ring in area.rings) {
-                        path.add(ring, it.x, it.y, scale)
+                        path.add(ring)
                         path.close()
                     }
+                    path.transform(it.place)
                     if (path.isNear(screen)) canvas.drawPath(path, fill)
                 }
             }
@@ -94,7 +110,10 @@ class MapRenderer(context: Context, private val data: MapData) {
 
         val lines = cells.flatMap { shown ->
             shown.cell.roads.filter { it.kind <= smallestRoad(zoom) }
-                .map { Line(it, Path().apply { add(it.points, shown.x, shown.y, scale) }) }
+                .map { Line(it, Path().apply {
+                    add(it.points)
+                    transform(shown.place)
+                }) }
                 .filter { it.path.isNear(screen) }
         }.sortedByDescending { it.road.kind }
         if (zoom >= CASING_ZOOM) {
@@ -114,9 +133,11 @@ class MapRenderer(context: Context, private val data: MapData) {
         val labels = mutableListOf<Label>()
         cells.flatMap { shown ->
             shown.cell.places.filter { it.rank <= smallestPlace(zoom) }
-                .map { Triple(it, shown.x + it.x * scale, shown.y + it.y * scale) }
-        }.sortedBy { it.first.rank }.forEach { (place, x, y) ->
-            drawPlace(canvas, screen, labels, place, x, y)
+                .map { place ->
+                    place to floatArrayOf(place.x.toFloat(), place.y.toFloat()).also(shown.place::mapPoints)
+                }
+        }.sortedBy { it.first.rank }.forEach { (place, at) ->
+            drawPlace(canvas, screen, labels, place, at[0], at[1])
         }
         val named = lines.asReversed().filter {
             it.road.name != null && !it.road.ramp && it.road.kind <= smallestNamedRoad(zoom)
@@ -127,12 +148,13 @@ class MapRenderer(context: Context, private val data: MapData) {
         }
     }
 
-    private fun Path.add(points: IntArray, x: Float, y: Float, scale: Float) {
-        moveTo(x + points[0] * scale, y + points[1] * scale)
-        for (i in 2 until points.size step 2) lineTo(x + points[i] * scale, y + points[i + 1] * scale)
+    private fun Path.add(points: IntArray) {
+        moveTo(points[0].toFloat(), points[1].toFloat())
+        for (i in 2 until points.size step 2) lineTo(points[i].toFloat(), points[i + 1].toFloat())
     }
 
     private val bounds = RectF()
+    private val whole = RectF(0f, 0f, MapData.UNITS.toFloat(), MapData.UNITS.toFloat())
 
     private fun Path.isNear(screen: RectF): Boolean {
         computeBounds(bounds, true)

@@ -84,9 +84,10 @@ briefly at start-up; press Home if it stays.
   for the next station.
 - **Day and night:** the screen is sand-coloured by day and dark while the unit is in night mode,
   which normally follows the headlights.
-- **Map:** north is always up, and the arrow shows which way the car is going. Press + and − to zoom.
-  Drag the map to look around; the round button, or 15 seconds without touching it, takes it back to the
-  car. A faded arrow means the GPS has lost the car, and the map shows its last known place.
+- **Map:** it turns so that the direction you are driving in is always up. When the car stops, it keeps
+  the last direction. After a start, north is up until the car moves. Press + and − to zoom. Drag the
+  map to look around; the round button, or 15 seconds without touching it, takes it back to the car.
+  A faded arrow means the GPS has lost the car, and the map shows its last known place.
 - **Speed:** tap it to change between km/h and mph. It comes from GPS, needs a view of the sky, and can
   take a few minutes to appear the first time. It is not a replacement for the car's speedometer.
 

@@ -25,12 +25,12 @@ import kotlin.math.hypot
 import kotlin.math.pow
 
 /**
- * The offline map, north up, with the car in the middle until a finger drags it elsewhere. A thread
- * of its own draws a piece larger than the view; while the middle stays well within it, only that
- * picture is shifted.
+ * The offline map, with the direction of travel up and the car in the middle until a finger drags it
+ * elsewhere. A thread of its own draws a piece larger than the view; until that no longer fills the
+ * view, or its names lean too much, only that picture is shifted and turned.
  */
 class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
-    private class Picture(val bitmap: Bitmap, val center: MapPoint, val zoom: Int)
+    private class Picture(val bitmap: Bitmap, val center: MapPoint, val zoom: Int, val up: Float)
 
     var zoom = DEFAULT_ZOOM
         private set
@@ -57,12 +57,17 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     private var lookingAt: MapPoint? = null
         set(value) {
             val changed = (field == null) != (value == null)
+            if (changed) heldUp = bearing ?: 0f
             field = value
             if (changed) onDragged()
         }
     private var car: MapPoint? = null
     private val center get() = lookingAt ?: car
     private var bearing: Float? = null
+
+    /** The compass direction at the top. It is held while dragged: a turning map is hard to read. */
+    private val up get() = if (dragged) heldUp else bearing ?: 0f
+    private var heldUp = 0f
     private var live = false
 
     private val main = Handler(Looper.getMainLooper())
@@ -150,7 +155,7 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
         val old = car
         val world = MapProjection.worldPixels(zoom)
         val moved = old == null || abs(point.x - old.x) * world > 0.5 || abs(point.y - old.y) * world > 0.5
-        val turned = newBearing != null && (bearing == null || abs(newBearing - bearing!!) > 2)
+        val turned = newBearing != null && (bearing == null || MapProjection.angleBetween(newBearing, bearing!!) > 2)
         if (!moved && !turned) return
         if (moved) car = point
         if (turned) bearing = newBearing
@@ -220,9 +225,10 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     private fun dragBy(x: Float, y: Float) {
         val from = center ?: return
         val world = MapProjection.worldPixels(zoom)
+        val moved = MapProjection.turn(x.toDouble(), y.toDouble(), up)
         lookingAt = MapPoint(
-            (from.x - x / world).coerceIn(0.0, MAP_EDGE),
-            (from.y - y / world).coerceIn(0.0, MAP_EDGE),
+            (from.x - moved.x / world).coerceIn(0.0, MAP_EDGE),
+            (from.y - moved.y / world).coerceIn(0.0, MAP_EDGE),
         )
         refresh()
     }
@@ -244,8 +250,11 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
         drawing = true
         val zoom = zoom
         val session = session
-        val pictureWidth = (width * OVERSIZE).toInt()
-        val pictureHeight = (height * OVERSIZE).toInt()
+        val up = up
+        // Long enough on both sides to fill the view however far the car turns meanwhile.
+        val least = diagonal() * (1 + 2 * SPARE)
+        val pictureWidth = maxOf(width * OVERSIZE, least).toInt()
+        val pictureHeight = maxOf(height * OVERSIZE, least).toInt()
         worker.post {
             var made: Picture? = null
             var failure: String? = null
@@ -256,8 +265,8 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
                 val map = data ?: openMap().also { data = it }
                 val renderer = renderer ?: MapRenderer(context, map).also { renderer = it }
                 val bitmap = Bitmap.createBitmap(pictureWidth, pictureHeight, Bitmap.Config.ARGB_8888)
-                renderer.draw(bitmap, center, zoom)
-                made = Picture(bitmap, center, zoom)
+                renderer.draw(bitmap, center, zoom, up)
+                made = Picture(bitmap, center, zoom, up)
                 if (!map.covers(center)) note = R.string.map_outside
                 summary = "data of ${map.date}, ${map.cellsRead} cells read"
             } catch (_: FileNotFoundException) {
@@ -290,11 +299,21 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     /** Whether the picture will still fill the view for a while. */
     private fun isGood(picture: Picture?, center: MapPoint): Boolean {
         if (picture == null || picture.zoom != zoom) return false
+        if (MapProjection.angleBetween(picture.up, up) > MAX_LEAN) return false
         val world = MapProjection.worldPixels(zoom)
-        val spare = (OVERSIZE - 1) / 2 * REDRAW_AT
-        return abs(center.x - picture.center.x) * world < width * spare &&
-            abs(center.y - picture.center.y) * world < height * spare
+        val spare = diagonal() * SPARE
+        // Where the view's corners are on the picture.
+        val middle = MapProjection.turn(
+            (center.x - picture.center.x) * world, (center.y - picture.center.y) * world, -picture.up,
+        )
+        return listOf(height / 2.0, -height / 2.0).all { y ->
+            val corner = MapProjection.turn(width / 2.0, y, up - picture.up)
+            abs(middle.x) + abs(corner.x) < picture.bitmap.width / 2 - spare &&
+                abs(middle.y) + abs(corner.y) < picture.bitmap.height / 2 - spare
+        }
     }
+
+    private fun diagonal() = hypot(width.toFloat(), height.toFloat())
 
     private fun openMap(): MapData = context.assets.openFd(FILE).use { asset ->
         FileInputStream(asset.fileDescriptor).channel.use {
@@ -309,12 +328,18 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
             // While a new zoom level is being drawn, the old picture is stretched.
             val scale = 2.0.pow(zoom - it.zoom).toFloat()
             val world = MapProjection.worldPixels(zoom)
-            val x = width / 2f + ((it.center.x - center.x) * world).toFloat()
-            val y = height / 2f + ((it.center.y - center.y) * world).toFloat()
             val halfWidth = it.bitmap.width * scale / 2
             val halfHeight = it.bitmap.height * scale / 2
-            target.set(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight)
+            target.set(-halfWidth, -halfHeight, halfWidth, halfHeight)
+            canvas.save()
+            canvas.translate(width / 2f, height / 2f)
+            canvas.rotate(-up)
+            canvas.translate(
+                ((it.center.x - center.x) * world).toFloat(), ((it.center.y - center.y) * world).toFloat(),
+            )
+            canvas.rotate(it.up)
             canvas.drawBitmap(it.bitmap, null, target, picturePaint)
+            canvas.restore()
         }
         if (error == null) drawMarker(canvas, center)
     }
@@ -326,10 +351,9 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
         markerFill.alpha = alpha
         markerEdge.alpha = alpha
         canvas.save()
-        canvas.translate(
-            width / 2f + ((car.x - center.x) * world).toFloat(),
-            height / 2f + ((car.y - center.y) * world).toFloat(),
-        )
+        canvas.translate(width / 2f, height / 2f)
+        canvas.rotate(-up)
+        canvas.translate(((car.x - center.x) * world).toFloat(), ((car.y - center.y) * world).toFloat())
         val direction = bearing
         if (direction == null) {
             canvas.drawCircle(0f, 0f, 11 * density, markerEdge)
@@ -353,7 +377,10 @@ class MapView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
         /** How much larger than the view a picture is drawn. */
         private const val OVERSIZE = 1.6f
 
-        /** The part of the spare edge that may be used up before the next picture is started. */
-        private const val REDRAW_AT = 0.6f
+        /** The next picture is started when less than this part of the view's diagonal is left over. */
+        private const val SPARE = 0.06f
+
+        /** How many degrees names may lean before the next picture is started. */
+        private const val MAX_LEAN = 8f
     }
 }
