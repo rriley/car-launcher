@@ -116,11 +116,24 @@ them locally. **Never commit them.** The useful ones are com.tw.service, com.tw.
 com.tw.core, com.tw.coreservice, com.dofun.carsetting, and SystemUI (volume and status bar). Read them
 with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the repo.
 
+## Not yet checked in the car (as of 0.6.4)
+
+The offline map (0.6.0 on) and updating (0.6.3 on) have only been tested on emulators. The next export
+answers most of this. Delete each point once it is settled.
+
+- **Map drawing speed:** the slowest draw took about 105 ms on the emulator, and the A133 is much slower.
+  If names lean or edges stay blank in bends, look at `MAX_LEAN`, `SPARE` and `OVERSIZE` in `MapView`.
+  See the "Map" row.
+- **GPS direction:** turning the map needs fixes with a bearing. The "Map" row counts them. Without any,
+  north stays up.
+- **Updating:** whether the unit reaches GitHub, has the "Install unknown apps" screen, and lets
+  `PackageInstaller` work. See the "Last update" row. A USB stick always remains as the way back.
+
 ## Code map (`app/src/main/java/info/vsecurity/carlauncher/`)
 
 - `HomeActivity` is the home screen, `DrawerActivity` the app drawer, and `DiagnosticsActivity` "List
   my apps" and its export.
-- `CarActivity` is the base of all three. It picks the day (`values/`) or night (`values-night/`)
+- `CarActivity` is the base of every screen. It picks the day (`values/`) or night (`values-night/`)
   colours from `LauncherApp.night`, which HomeActivity sets from message 516. Without a report the
   screen stays dark.
   - Use `@color/…` in layouts and icons, never fixed colours.
@@ -133,9 +146,10 @@ with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the re
   SpeedMonitor also passes each position on to the map.
 - `MapView` shows the offline map, with the direction of travel up. It has `MapRenderer` draw a bitmap
   larger than itself on a background thread, and only shifts and turns that while the car moves or a
-  finger drags. It is redrawn after a turn of more than 8°, so that the names are level again. A dragged map goes
-  back to the car after 15 s. `MapData` reads the file and
-  `MapProjection` does the Web Mercator maths; both are pure Kotlin and unit-tested.
+  finger drags. It is redrawn after a turn of more than 8°, so that the names are level again. A dragged
+  map stops turning, and goes back to the car after 15 s. `MapData` reads the file and `MapProjection`
+  does the Web Mercator maths; both are pure Kotlin and unit-tested.
+  - Below `HomeActivity.DIRECTION_KMH` the last direction stays, because a parked car's is random.
   - The map file, `app/src/main/assets/gcc.map`, is git-ignored and made by `tools/build_map.py`, which
     documents its format. Change the version byte in both when the format changes. Builds without the
     file work, but have no map: check it is there before making a release.
@@ -146,6 +160,8 @@ with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the re
 - `UpdateActivity` ("Check for updates" in the drawer) and `Updates` get the latest GitHub release, check
   its SHA-256 and pass it to Android's `PackageInstaller`. The app must go online only while that screen
   is open. The "Last update" diagnostics row says how it went.
+  - After an update another launcher may show once, although Car Launcher is still the Home app: Android
+    looks for a home screen while ours is being replaced. Pressing Home brings it back.
 - `EventLog` keeps the last 150 events for the export. It is normally off (`EventLog.ENABLED`).
   **When adding behaviour that can only be tested in the car, switch it on and log to it, or add a
   diagnostics row.** Switch it off again once the behaviour is confirmed, leaving the calls in place.
@@ -166,6 +182,10 @@ with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the re
   because `values/dimens.xml` is sized for that alone. Use other API levels for compatibility checks.
 - The emulator mixes its own position in the USA, and fixes without a speed, into positions sent with
   `adb emu geo nmea`, so the map jumps and the speed drops to 0 now and then. That is not the app.
+- For a made-up drive, send GPGGA and GPRMC sentences about twice a second, each with its checksum. The
+  emulator reads GPRMC's speed as m/s, not knots.
+- Emulators keep their settings between sessions. If updating says "Can't reach GitHub", check that
+  airplane mode isn't still on.
 - Check with screenshots (`adb exec-out screencap -p`) and `uiautomator dump`, reading view ids such as
   `media_title` and `volume_level`.
 
@@ -176,7 +196,9 @@ with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the re
   screenshots in `docs/`) and INSTALL.md if anything changes for users.
 - Installed copies find a version only once it is a GitHub release: tag `v` + `versionName`, not a draft or
   pre-release, with the APK attached as `car-launcher.apk`. Its notes are shown in the car as plain text,
-  so start with what changed. Publish only when asked.
+  so start with what changed. Publish only when asked: push `main`, then
+  `gh release create vX.Y.Z dist/car-launcher.apk --target <commit> --title "Car Launcher X.Y.Z" --notes-file <file>`.
+  Download the APK again and compare its SHA-256 with the one in `dist/`.
 - To test updating, build a release APK with a lower version than the published one and update from that.
 - Commit only when asked: one commit per version, with the version in the subject, as in "(0.5.5)".
 - **Never commit exports.** They list everything installed on a unit. Keep them in `from_car/`, which

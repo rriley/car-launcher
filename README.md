@@ -14,8 +14,8 @@ and the screen changes colours with the headlights.
   play/pause buttons. On the radio, skip steps through your saved stations, and holding it searches for
   the next one.
 - **Offline map** showing where the car is, with its GPS speed in km/h or mph. It covers Qatar, Saudi
-  Arabia, the UAE, Bahrain, Kuwait and Oman, and never needs the internet. The direction
-  of travel is up. It shows roads and places, but has no directions or search.
+  Arabia, the UAE, Bahrain, Kuwait and Oman, and never needs the internet. It turns so that
+  the direction of travel is up. It shows roads and places, but has no route directions or search.
 - **Tiles** for Android Auto, Radio, Phone and all apps. You choose which app each of the first three
   opens.
 - **Day and night colours** that follow the unit's night mode, which normally follows the headlights.
@@ -26,7 +26,9 @@ and the screen changes colours with the headlights.
 ## Will it work on my unit?
 
 It has been tested on one unit only: a TopWay "T13" (Allwinner A133, Android 10, 1280×720) in a 2008
-Toyota Land Cruiser Prado. Units whose stock apps have package names starting with `com.tw.` are the most likely to work.
+Toyota Land Cruiser Prado. Units whose stock apps have package names starting with `com.tw.` are the
+most likely to work. The map and "Check for updates" are newer, and have only been tested on emulators so
+far.
 
 On other units with Android 9 or later, the map, speed, tiles and media controls should still work,
 but the volume bar, the radio on the card and the day colours need TopWay firmware.
