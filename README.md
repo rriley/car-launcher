@@ -16,7 +16,7 @@ and the screen changes colours with the headlights.
 - **Offline map** showing where the car is, with its GPS speed in km/h or mph. It covers Qatar, Saudi
   Arabia, the UAE, Bahrain, Kuwait and Oman, and never needs the internet. It turns so that
   the direction of travel is up. It shows roads and places, but has no route directions or search.
-- **Tiles** for Android Auto, Radio, Phone and all apps. You choose which app each of the first three
+- **Tiles** for Android Auto, Phone, Radio and all apps. You choose which app each of the first three
   opens.
 - **Day and night colours** that follow the unit's night mode, which normally follows the headlights.
 - **Updates on request:** "Check for updates" looks for a new version on GitHub and installs it. The app

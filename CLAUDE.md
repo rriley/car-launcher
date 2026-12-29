@@ -2,7 +2,7 @@
 
 A lightweight Android home-screen launcher (Kotlin, plain Views) for TopWay-based car head units. The
 home screen has a volume bar, an offline map with GPS speed, a now-playing card, and tiles for Android
-Auto, Radio, Phone and All apps. The app drawer includes a "List my apps" diagnostics screen that
+Auto, Phone, Radio and All apps. The app drawer includes a "List my apps" diagnostics screen that
 stands in for ADB. [README.md](README.md) introduces it, and
 [INSTALL.md](INSTALL.md) is the user's guide.
 
@@ -116,7 +116,7 @@ them locally. **Never commit them.** The useful ones are com.tw.service, com.tw.
 com.tw.core, com.tw.coreservice, com.dofun.carsetting, and SystemUI (volume and status bar). Read them
 with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the repo.
 
-## Not yet checked in the car (as of 0.6.4)
+## Not yet checked in the car (as of 0.6.5)
 
 The offline map (0.6.0 on) and updating (0.6.3 on) have only been tested on emulators. The next export
 answers most of this. Delete each point once it is settled.

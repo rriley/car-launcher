@@ -291,8 +291,8 @@
         android:orientation="horizontal">
 
         <include android:id="@+id/tile_carplay" layout="@layout/tile" />
-        <include android:id="@+id/tile_radio" layout="@layout/tile" />
         <include android:id="@+id/tile_phone" layout="@layout/tile" />
+        <include android:id="@+id/tile_radio" layout="@layout/tile" />
         <include android:id="@+id/tile_all" layout="@layout/tile" />
     </LinearLayout>
 </LinearLayout>

@@ -1,7 +1,7 @@
 # Installing Car Launcher
 
 Car Launcher is a home screen for TopWay-based Android head units: volume, an offline map with GPS
-speed, what's playing, and large tiles for Android Auto, Radio, Phone and all apps.
+speed, what's playing, and large tiles for Android Auto, Phone, Radio and all apps.
 
 ## What you need
 
@@ -68,7 +68,7 @@ in `app/build.gradle.kts`, build again, and install over the old version.
 2. **Song info:** tap the now-playing card and turn on Car Launcher under Notification access. If the
    switch is greyed out, go to Settings > Apps > Car Launcher > ⋮ > Allow restricted settings. The
    play and skip buttons work without this.
-3. **Tiles:** the launcher guesses which apps are Android Auto, Radio and Phone. Long-press a tile to
+3. **Tiles:** the launcher guesses which apps are Android Auto, Phone and Radio. Long-press a tile to
    choose another app.
 4. **Home app:** open All apps > List my apps > Home app and choose Car Launcher.
 
