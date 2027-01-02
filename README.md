@@ -27,7 +27,7 @@ and the screen changes colours with the headlights.
 
 It has been tested on one unit only: a TopWay "T13" (Allwinner A133, Android 10, 1280×720) in a 2008
 Toyota Land Cruiser Prado. Units whose stock apps have package names starting with `com.tw.` are the
-most likely to work. The map and "Check for updates" are newer, and have only been tested on emulators so
+most likely to work. The map is newer, and has only been tested on emulators so
 far.
 
 On other units with Android 9 or later, the map, speed, tiles and media controls should still work,

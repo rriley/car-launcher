@@ -12,7 +12,8 @@ Everything here was checked on one unit, a TopWay "T13" with an Allwinner A133.
 
 - It is really **Android 10 (API 29)**, although it reports 12. It is 32-bit armeabi-v7a, 1280×720 at
   **160 dpi**, with 2 GB RAM. It is slow, so avoid animations and background work.
-- **It has no ADB.** Every change reaches the car as an APK on a USB stick, and the only feedback is
+- **It has no ADB.** Changes reach the car as a GitHub release, through "Check for updates" (confirmed
+  in the car), or as an APK on a USB stick, which always remains as the way back. The only feedback is
   the file that "List my apps › Save to Downloads" writes (the *export*). A test cycle is slow, so
   check everything possible on an emulator first.
 - Stock packages:
@@ -118,16 +119,14 @@ with `dexdump -d` from the Android SDK's build-tools. Unpack them outside the re
 
 ## Not yet checked in the car (as of 0.6.5)
 
-The offline map (0.6.0 on) and updating (0.6.3 on) have only been tested on emulators. The next export
-answers most of this. Delete each point once it is settled.
+The offline map (0.6.0 on) has only been tested on emulators. The next export answers most of this.
+Delete each point once it is settled.
 
 - **Map drawing speed:** the slowest draw took about 105 ms on the emulator, and the A133 is much slower.
   If names lean or edges stay blank in bends, look at `MAX_LEAN`, `SPARE` and `OVERSIZE` in `MapView`.
   See the "Map" row.
 - **GPS direction:** turning the map needs fixes with a bearing. The "Map" row counts them. Without any,
   north stays up.
-- **Updating:** whether the unit reaches GitHub, has the "Install unknown apps" screen, and lets
-  `PackageInstaller` work. See the "Last update" row. A USB stick always remains as the way back.
 
 ## Code map (`app/src/main/java/info/vsecurity/carlauncher/`)
 
